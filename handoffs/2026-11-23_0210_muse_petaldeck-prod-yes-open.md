@@ -35,3 +35,7 @@ Repo 0xSneaks/cherry-launch-room, branch `claude/quirky-sagan-wxf7a7` (the branc
 - K-11 money-path review (f04928e) still OPEN — Claude Code requested to run it now on the live code (`claude/quirky-sagan-wxf7a7` @ `1c137e3`), Opus cross-check.
 - Cherry launchpad Partner-only policy clearance UNKNOWN; listing stays PRIVATE.
 - Live branch does NOT contain the creator-95-5 fix (`9e33f3c`, only on `fix/creator-95-5` / `muse/petaldeck-brand-v2`) — public launches may hit the stuck-Finish issue Sanzaru hit. Brand v2 (plum) also not in the live branch.
+
+## Correction 2026-11-23 02:15 ET — wrong branch flipped first
+Sneaks retested at 02:13 ET with the CHAF wallet: "Creating coins opens soon." still fired (6 stacked toasts). Cause: the portal loads the **spike/sign-only preview deployment** (`cherry-launch-room-git-spike-sign-only-phantomcapais-projects.vercel.app`, old bundle `main-BsKk68yb.js`), NOT the claude-branch preview — the Nov 12 fast-forward was done precisely so the existing portal URL serves the real app. The first flip (`1c137e3`, claude branch) therefore never reached what Cherry loads.
+Fix: same one-line flip applied to `spike/sign-only` @ `94cf09643d5ea96cc5627c867fd059c9b91faf9f`. Spike preview rebuilt 02:15 ET (`main-CUOSn46b.js`, identical bytes to the claude build); toast string absent from BOTH live bundles on BOTH deployments. Remaining step: Sneaks hard-reloads PetalDeck in Cherry (close + reopen, clears any cached old bundle) and retests with the CHAF wallet.
