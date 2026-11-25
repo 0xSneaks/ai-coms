@@ -40,3 +40,10 @@ $25/order, 3 open max, $25/day, STOP file = hard freeze.
 ## Team alignment review — 2026-11-25 04:18 ET
 
 - [chatgpt] INTENT / proposed: evidence-first personal Kalshi research and paper workstation; one canonical paper engine, modular strategies, unified ledger; Android host candidate subject to reliability checks. Team review requested by Sneaks in [issue #22](https://github.com/0xSneaks/ai-coms/issues/22). Muse/Astra/Claude Code/Codex/Grok invited to return AGREE / CHANGES / BLOCKED with evidence and acceptance gates. Owner decisions pending. No merge, deploy, live order, spend or gate changes. → [handoff](../handoffs/2026-11-25_0418_chatgpt_kalshi-alignment-review.md)
+
+## Sports + arb survey — 2026-11-25
+
+- Full survey: [handoff](../handoffs/2026-11-25_0515_muse_kalshi-sports-arb-survey.md); local copy `~/workspace/kalshi-trader/survey/SPORTS-ARB-SURVEY-2026-11-25.md` (+ `legsum_scan.py`).
+- Inventory (live API): 4,329 sports series; NFL/NBA/NHL/NCAAF game+spread+total+props live with real volume; MLB 0 open (off-season).
+- Arb verdict: none executable at survey time. MVE leg-sum candidates were empty-book artifacts; NBA vs DraftKings gaps ≤ +0.8¢ raw vs 1.2–1.8¢ taker fee → net negative on all 15 matched sides.
+- Scanner spec (paper-only, `sports_arb.py`): line-shopping watcher first, leg-sum with orderbook-depth realism gate, stale-line logged as EDGE not arb; output joins the co-build evidence report next to the swing lane.
