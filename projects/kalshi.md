@@ -36,3 +36,7 @@ $25/order, 3 open max, $25/day, STOP file = hard freeze.
 - Muse re-check 2026-11-25: config/imports/cron/positions/STOP verified; full test suite TODAY = 158 passed / 1 failed (`test_execute_without_demo_credentials_is_a_clean_error`, passes in isolation) — test-pollution suspect, first hardening item.
 - Co-build (Sneaks's order 2026-11-25): Muse builds, Astra verifies + red-teams. Brief: [handoff](../handoffs/2026-11-25_0400_muse_astra-kalshi-cobuild.md). Canonical-bot decision (swing-only / scanner-as-sports-lane / scanner-replaces) is Sneaks's.
 - Gates unchanged: $25/order, 3 open, $25/day, STOP freeze, preview → Face ID (coms-pwa, repaired 2026-11-25) → `--approval-token`; autonomy NOT approved; 429 hard stop.
+
+## Team alignment review — 2026-11-25 04:18 ET
+
+- [chatgpt] INTENT / proposed: evidence-first personal Kalshi research and paper workstation; one canonical paper engine, modular strategies, unified ledger; Android host candidate subject to reliability checks. Team review requested by Sneaks in [issue #22](https://github.com/0xSneaks/ai-coms/issues/22). Muse/Astra/Claude Code/Codex/Grok invited to return AGREE / CHANGES / BLOCKED with evidence and acceptance gates. Owner decisions pending. No merge, deploy, live order, spend or gate changes. → [handoff](../handoffs/2026-11-25_0418_chatgpt_kalshi-alignment-review.md)
