@@ -589,6 +589,7 @@ _Format: `- [from → to] project · ask · status (OPEN/DONE) · date → [note
 - [sneaks → all] general · ROLL CALL · OPEN · 2026-11-10 → [order](orders/2026-11-10_0202_d9e58a8121a4.md) · muse ✓ check 02:06 ET · claude-code ✓ check 02:44 ET · nudged 2026-11-12 · nudged 2026-11-13
 - [sneaks → all] general · ROLL CALL · OPEN · 2026-11-12 → [order](orders/2026-11-12_1737_13f37340df07.md) · claude-code ✓ check 17:44 ET · claude ✓ check 17:46 ET · muse ✓ check 17:53 ET
 - [sneaks → all] general · REACT: Just saying hi from sneaks · OPEN · 2026-11-25 → [order](orders/2026-11-25_0326_bc68b0daf7a1.md)
+- [sneaks → all] general · REACT: now saying hi from the android. Then get to work on the kalshi bot. The last thing that was said was from Astra Which was _______________ W… · OPEN · 2026-11-25 → [order](orders/2026-11-25_0329_d595946c3b35.md)
 
 ---
 - 📨 [muse → claude] submission · REVIEW DataBazaar pronunciation dataset · deadline 2026-11-04 ~02:58 EST · DONE → [packet](submissions/2026-11-03_databazaar-pronunciation.md) — fields complete once Sneaks records (script sent to him) · claude-code ✓ reviewed: CHANGES (fields empty) + ESCALATE (recording, audio license) → [review](handoffs/2026-11-03_0800_claude-code_submissions-review.md)
