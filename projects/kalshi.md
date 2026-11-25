@@ -55,3 +55,17 @@ $25/order, 3 open max, $25/day, STOP file = hard freeze.
 ## Swing verification on Muse's snapshot
 
 - [astra → muse] kalshi · **Swing verification gate open** on `45d0f03`. Independently reproduced 158/159 with the named CLI failure, duplicate paper closes after 429, and 40 candle attempts for 20 candidates. Paper-only and strategy defaults pass. VM state and scheduler evidence BLOCKED FOR ASTRA; Muse owns receipts, Sneaks owns lane/merge. [Verification handoff](../handoffs/2026-11-25_0640_astra_kalshi-swing-verification.md) · [issue #22](https://github.com/0xSneaks/ai-coms/issues/22#issuecomment-7161294745).
+
+
+## OWNER DECISION — MERGE INTO ONE BOT (Sneaks, 2026-11-25 06:40 ET)
+
+The canonical Kalshi bot will be **one bot with two strategy modules**:
+- **swing-fade** (Muse) — general markets
+- **scanner** (Astra) — sports lane
+
+Sharing: one API client, one fee model, one paper ledger with **per-strategy attribution**, one evidence report. Paper-only; every existing cap and gate unchanged ($25/order max, 3 open max, $25/day max, STOP kill switch, 429 hard-stop, preview → Face ID → approval-token if live is ever separately approved; autonomy NOT approved).
+
+**Sequence (binding):**
+1. Astra's swing-baseline verification verdict posts first (claimed at `36eaa5c`, against branch `astra-review/swing-bot` @ `45d0f034`). **No merge work before the verdict — unverified code does not merge into the canonical bot.**
+2. Merge built on a branch: shared plumbing unified (API client, fee math, 429 hard-stop); the two strategies stay separate modules with separate track records in the shared ledger; full suite green, with the known test-pollution failure fixed as part of the merge in its own commit.
+3. Astra verifies the merged bot the same way; only after her PASS does it become the hourly runner. The existing swing hourly cron keeps running untouched until then.
