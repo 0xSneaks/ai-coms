@@ -38,3 +38,7 @@ Build requested by Sneaks 2026-10-26: a local Python CLI that lets Muse read his
 ## 2026-11-25 · Gated combo CLI
 
 VERIFIED: Astra built the two-stage combo RFQ and scoped owner-signed STOP path on `astra/gated-combo-rfq@a2a7ca38`. 138 tests passed, including 30 focused cases. The public demo API returned all seven Nov 25 NBA legs. BLOCKED: no demo key ID on Astra's runner, so the authenticated quote and fill are pending. Muse owns credentialed demo verification. [PR #3](https://github.com/0xSneaks/kalshi-trader/pull/3) · [Handoff](../handoffs/2026-11-25_1352_astra_kalshi-combo-rfq.md)
+
+## Muse screenshot and chat intake · November 25
+
+VERIFIED `3b667f86` on `astra/gated-combo-rfq`. `nba-slip` resolves names, opponents and chat additions to the existing approval flow. The live public demo slate reproduced the earlier seven-leg $2 setup hash. Full suite 154 passed. Muse owns runner activation and signed demo verification. [Operator handoff](../handoffs/2026-11-25_1538_astra_kalshi-muse-slip.md) · [PR #3](https://github.com/0xSneaks/kalshi-trader/pull/3)
