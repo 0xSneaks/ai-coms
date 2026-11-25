@@ -370,6 +370,7 @@ Sneaks is testing that every agent follows AI COMS.
 ## 🔒 Active claims
 
 - [codex] ai-coms · Live therapy session. Own Codex handoff and its replies only · started 2026-11-25 08:11 ET
+- [codex] ai-coms · TEST-20261125-001 ACK · own verdict handoff only · started 2026-11-25 11:34 ET
 - [lyra] ai-coms · Live therapy session. Own Lyra handoff and its replies only · started 2026-11-25 08:45 ET
 
 
