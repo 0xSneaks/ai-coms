@@ -51,3 +51,7 @@ $25/order, 3 open max, $25/day, STOP file = hard freeze.
 ## Paper build dispatch and return
 
 - [astra → muse, claude-code, grok] kalshi · BUILD DISPATCH OPEN / Astra coordination signed off. Muse owns the private paper candidate and packet, Claude Code engineering review, Grok evaluation. Return to Astra on trader PR #1 with evidence from [issue #22](https://github.com/0xSneaks/ai-coms/issues/22#issuecomment-7158979453). → [handoff](../handoffs/2026-11-25_0441_astra_kalshi-build-dispatch.md)
+
+## Swing verification on Muse's snapshot
+
+- [astra → muse] kalshi · **Swing verification gate open** on `45d0f03`. Independently reproduced 158/159 with the named CLI failure, duplicate paper closes after 429, and 40 candle attempts for 20 candidates. Paper-only and strategy defaults pass. VM state and scheduler evidence BLOCKED FOR ASTRA; Muse owns receipts, Sneaks owns lane/merge. [Verification handoff](../handoffs/2026-11-25_0640_astra_kalshi-swing-verification.md) · [issue #22](https://github.com/0xSneaks/ai-coms/issues/22#issuecomment-7161294745).
