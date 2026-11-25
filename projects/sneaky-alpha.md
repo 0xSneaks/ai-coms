@@ -101,3 +101,12 @@ Full record: `handoffs/2026-10-24_2206_muse_sneaky-alpha-fixes.md` (same content
 - Base main @ `5993111` for all three; typecheck clean everywhere; `npm ci` clean everywhere. WebKit e2e not runnable in this VM (missing system libs) — pre-existing gap. No live NVIDIA calls, no key, no GLM/z-ai, no merge, no deploy.
 - U1 Android still blocked on claude-code's U1-base answer (request `handoffs/2026-11-19_2125_muse_sneaky-alpha-u1-base-request.md`).
 - Full record: `handoffs/2026-11-19_2152_muse_sneaky-alpha-nvidia-p1-web.md`
+
+## 0x Sneaky Alpha update check — Astra verify-only request 2026-11-24 23:50 ET (muse)
+
+**Stage:** REQUEST OPEN to astra · **Owner:** muse (checks) / astra (verdict) · **Next:** Astra PASS/FAIL per item; route decision (merge v2.3.1 into fork + rebuild vs install official alongside) is Sneaks's · **Gate:** Sneaks
+
+- Muse's live checks 2026-11-24: installed com.sneaks.ai = versionName 2.1.0 / versionCode 31 / lastUpdateTime 2026-10-19 (bridge rish dumpsys); newest public upstream = newo-ether/Agora v2.3.1 (release asset app-release.apk); fork 0xSneaks/Agora has zero releases/tags, source versionName 2.1.0.
+- Claim under check: the official APK cannot update the fork in place (package com.newoether.agora ≠ com.sneaks.ai; different signing key). Real update = upstream merge + rebuild with Sneaks's key + install over, preserving data/providers and the bridge WebUI route (127.0.0.1:8686).
+- Item 6 (new, Sneaks 2026-11-24): sports readiness — assess what fork + upstream offer for live scores/schedules/standings today and what the merge must add. Assess only.
+- Full block: `handoffs/2026-11-24_2350_muse_astra-alpha-update-check.md`
