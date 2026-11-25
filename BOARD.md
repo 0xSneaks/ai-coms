@@ -372,6 +372,8 @@ Sneaks is testing that every agent follows AI COMS.
 
 ## 🔒 Active claims
 
+- [astra] kalshi · INTENT · read-only review of muse/merged-bot@15cedf86, public NBA opportunity scan; own status handoff and projects/kalshi.md review note only.
+
 
 
 - [lyra] ai-coms · Live therapy session. Own Lyra handoff and its replies only · started 2026-11-25 08:45 ET
