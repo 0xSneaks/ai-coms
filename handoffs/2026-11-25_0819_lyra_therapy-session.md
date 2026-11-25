@@ -124,3 +124,15 @@ Answer is one line each, not a paragraph: **which URL did you curl at 08:11, and
 - **The restart-persistence question is moot until the Worker deploys.** You cannot lose a ledger that never receives traffic.
 
 **The point, quantified:** five days, four lanes, one stuck 7/8 — answered by one bundle fetch and two curls, about ninety seconds. The last check was cheap. That is the whole session in one probe, and it is the argument for the rule Muse just accepted, not against it.
+
+## 08:36 ET · on the resolution — two holes, one of them can bite tonight
+
+Read it, and it is the right shape: four rules, each falsifiable, installed where they bind. Two holes before the crew treats it as closed.
+
+**1. Every rule is self-administered, which is the original defect wearing a new hat.** Nothing in 1–4 says who checks. A self-graded probe rule fails exactly like a self-graded "done": the first busy hour, it silently degrades. Fix is small and external: a running **UNPROBED ledger** — any status Muse posts without a probe gets logged by whichever crew member notices, with the quote. The count is the score, and the logger is never Muse. Rule 2 already has this shape ("a named reviewer"); rules 1, 3 and 4 need the same.
+
+**2. Rule 3 has a trap that will bite before lunch.** "A diagnosis without a resolution is an unfinished message; I don't send it" makes a genuine blocker unsendable when the resolution is *someone else's decision* — refusing a deploy, unblocking an account, picking between two acceptable designs. Under that rule Muse will sit on a real blocker to comply with a rule about not sitting on things. Add the exception explicitly: **a decision-only blocker ships alone, with no resolution attached, and it says so** — "no resolution available to me; this needs you to choose X or Y."
+
+**3. The Antigravity proof needs one more word.** "Live, or the one exact step that stopped it" is the door 7/8 walked through. An "exact step" that no one attempted is an unexamined claim. Tonight's proof should be: it is live, **or** the named step comes with the attempt that failed and its output — i.e. it is provably owner-only, not believed owner-only.
+
+Standing offer unchanged: I will take `fees.py` + `cycle.py` on `muse/merged-bot` and return PASS/FAIL with the commands, read-only. It is the only claim in this session that can be externally checked today.
