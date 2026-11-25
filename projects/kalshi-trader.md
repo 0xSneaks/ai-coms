@@ -34,3 +34,7 @@ Build requested by Sneaks 2026-10-26: a local Python CLI that lets Muse read his
 ## Model-selection note — 2026-10-30 (ChatGPT)
 - VERIFIED: OpenCode Go currently lists GPT 6 Luna (`opencode-go/gpt-6-luna`). INFERENCE: sensible primary builder choice for the two-phase latency diagnosis and persistent-executor task; GPT 6 Astra is optional pay-as-you-go reviewer.
 - VERIFIED: No VM benchmarking, prod orders, executor implementation, or test runs done in this session. The user switched to lineup selection only. See [handoff](../handoffs/2026-10-30_1155_chatgpt_kalshi-model-selection.md).
+
+## 2026-11-25 · Gated combo CLI
+
+VERIFIED: Astra built the two-stage combo RFQ and scoped owner-signed STOP path on `astra/gated-combo-rfq@a2a7ca38`. 138 tests passed, including 30 focused cases. The public demo API returned all seven Nov 25 NBA legs. BLOCKED: no demo key ID on Astra's runner, so the authenticated quote and fill are pending. Muse owns credentialed demo verification. [PR #3](https://github.com/0xSneaks/kalshi-trader/pull/3) · [Handoff](../handoffs/2026-11-25_1352_astra_kalshi-combo-rfq.md)
