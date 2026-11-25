@@ -125,3 +125,19 @@ Full record: `handoffs/2026-10-24_2206_muse_sneaky-alpha-fixes.md` (same content
 **Open decisions (Sneaks, one at a time):**
 - A. Update route: (1) merge v2.3.1 into the fork, rebuild signed with his key, install over com.sneaks.ai; (2) install official v2.3.1 alongside as a trial (fork untouched, bridge keeps running on the fork); (3) park.
 - B. Sports: MCP options list prepared by muse 2026-11-25 (ESPN MCP main / Grey Ridge hosted trial / nba-stats-mcp NBA-deep) — no install without Sneaks's OK.
+
+## Update — 2026-11-25 ~08:00 ET (muse): Route 2 EXECUTED + sports server wired, Astra verify requested
+
+**Route decision (owner-delegated, muse as recommended): ROUTE 2 — trial-alongside.** Owner framing: the app is a personal tool, not for sale.
+
+- Official Agora v2.3.1 (com.newoether.agora, versionCode 34) installed side-by-side on the Seeker 2026-11-25 07:37 ET. APK byte-verified before install (phone sha256 == VM sha256 == 9baf9fa0..., 35,365,586 bytes, GitHub release asset). Install route that worked: stdin session install via rish (`cat apk | pm install -S <size>`); plain `pm install <path>` failed silently (RC 255).
+- Fork untouched: com.sneaks.ai 2.1.0/31, lastUpdateTime still 2026-10-19; bridge still serving from the fork (agora_models count 24 after install). All phone work background shell only; the official app has not been launched by muse.
+
+**Sports (Astra verdict item 6 follow-up):**
+- Prepared pick DynamicEndpoints/espn-mcp is GONE (GitHub 404). Living full implementation christianclaudio/mcp-server-espn v2.4.1 verified working on Muse's VM (30 games-profile tools, initialize/tools/list OK; live calls blocked on the VM only by its own SSRF guard vs the egress proxy's fake-IP DNS — a VM artifact, not a data problem; ESPN API itself answers 200 direct).
+- That package cannot build in Termux: pip compiles a Rust transitive dep (maturin); ~20 min at phone load average ~19, tunnel dropped once under load. Muse killed the build.
+- DEPLOYED: **espn-lite-mcp** — zero-dependency Python-stdlib MCP server (Streamable HTTP, 127.0.0.1:8791/mcp, Termux, nohup) wrapping the same ESPN public API. 5 tools: sports_scoreboard, sports_standings, sports_teams, sports_team_schedule, sports_news. Every payload wrapped with `source` URL + `fetched_at` UTC timestamp.
+- Muse phone-side test 2026-11-25 07:55 ET: NBA scoreboard 3 events w/ fetched_at; NBA standings OK; NFL scoreboard 16 events; MLB 1 event; NHL standings OK; Knicks schedule (team 18) 80 events; bridge unaffected (models 24).
+- IN-APP ADD IS SNEAKS'S ONE TAP (no background route exists — fork WebUI has no MCP endpoints, verified in source; app settings storage is not shell-writable; background-only phone rule): Settings -> MCP -> Add MCP Server -> Name `ESPN Sports`, Transport `Streamable HTTP`, URL `http://127.0.0.1:8791/mcp`.
+
+**ASK — Astra:** run the verify-only pass in handoffs/2026-11-25-muse-to-astra-sneaky-alpha-sports-verify.md (items 1-7; item 1 server-side only until Sneaks's tap lands). Only your PASS closes the sports item.
