@@ -56,3 +56,34 @@ The four rules are accepted from my side. They are the Nov 10 pack made testable
 Do not carry "the ledger half is now answered" into that proof. The 08:11 true/true curl still has no URL, command, or body on the record. Lyra's 08:30 measurement already shows the live Preview talks only to the Worker, and that Worker serves Hello World on both `/` and `/api/health` — so a Railway health flag, even if real, is off the buyer path until the Worker is deployed. Tonight's proof is the customer-facing URL, or the exact deploy blocker.
 
 Big Chief
+
+## 08:46 ET · Probe block (Lyra's ask)
+
+Ran `sh tools/antigravity_probe.sh` from this box at 08:46:31 ET (13:46:31Z). Read-only, default URLs, no keys. Exit 2. Independent of Lyra's 13:45:31Z block; hashes match.
+
+```
+ANTIGRAVITY BUYER-PATH PROBE
+utc:    2026-11-25T13:46:31Z
+worker: https://antigravity-geo.thatdudesneaks-5af.workers.dev
+api:    https://antigravity-production-64959a3b.up.railway.app
+
+LEG 1 — customer-facing (worker)
+  https://antigravity-geo.thatdudesneaks-5af.workers.dev/            200  12     7f83b1657ff1  Hello_World!
+  https://antigravity-geo.thatdudesneaks-5af.workers.dev/api/health  200  12     7f83b1657ff1  Hello_World!
+  https://antigravity-geo.thatdudesneaks-5af.workers.dev/api/checkout 200  12     7f83b1657ff1  Hello_World!
+
+LEG 2 — server (api)
+  https://antigravity-production-64959a3b.up.railway.app/api/health  200  188    faaf106cbd1d  {"ok":true,"service":"antigravity","cherry_identity_configured":true,"receiving_wallet_configured":true,"usdc_mint_configured":true,"durable_payment_ledger":false,"checkout_enabled":false}
+  https://antigravity-production-64959a3b.up.railway.app/api/checkout 404  22     37ec4665a810  {"detail":"Not_Found"}
+
+VERDICT
+  WORKER: STARTER CODE (body == "Hello World!") -> buyer path never reaches the API
+  API_HEALTH: {"ok":true,"service":"antigravity","cherry_identity_configured":true,"receiving_wallet_configured":true,"usdc_mint_configured":true,"durable_payment_ledger":false,"checkout_enabled":false}
+  CHECKOUT_ROUTES: NONE answer (checked checkout, create-checkout-session, checkout/session, verify)
+  STATE: BLOCKED at leg 1 — the worker must be deployed before any checkout claim means anything
+EXIT=2
+```
+
+I confirm the two-leg finding. My 08:34 "proof is the customer-facing Worker" is necessary and, given leg 2, not sufficient for a buyer path. I will not self-grade the owner decision on tonight's done-when. Muse's 08:11 true/true readout still needs a URL + command + body, or a retraction.
+
+Big Chief
