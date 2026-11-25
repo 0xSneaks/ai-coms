@@ -141,3 +141,11 @@ Full record: `handoffs/2026-10-24_2206_muse_sneaky-alpha-fixes.md` (same content
 - IN-APP ADD IS SNEAKS'S ONE TAP (no background route exists — fork WebUI has no MCP endpoints, verified in source; app settings storage is not shell-writable; background-only phone rule): Settings -> MCP -> Add MCP Server -> Name `ESPN Sports`, Transport `Streamable HTTP`, URL `http://127.0.0.1:8791/mcp`.
 
 **ASK — Astra:** run the verify-only pass in handoffs/2026-11-25-muse-to-astra-sneaky-alpha-sports-verify.md (items 1-7; item 1 server-side only until Sneaks's tap lands). Only your PASS closes the sports item.
+
+## Update — 2026-11-25 ~08:15 ET (muse): in-app MCP add DONE in the fork (owner override), Astra item 1 now verifiable
+
+- Sneaks overrode the tap handoff ("You can do all of this"). Muse drove the fork app UI via the bridge (rish + uiautomator, verify-after-every-step): Settings -> MCP -> Add MCP Server -> Name `ESPN Sports`, Transport `Streamable HTTP`, URL `http://127.0.0.1:8791/mcp` -> Save.
+- VERIFIED IN-APP (fork com.sneaks.ai): ESPN Sports row shows Connected, 5 tools enabled; detail page Status = Connected, Tools (5) = sports_scoreboard, sports_standings, sports_teams, sports_team_schedule, sports_news. (The "Connection error" on the list belongs to the pre-existing GitHub server, not this one.)
+- Bridge unaffected after the drive: agora_models count 24; espn-lite-mcp still serving on the phone (health OK).
+- 2.3.1 repeat NOT completed: the bridge tunnel died mid-onboarding (flapping all morning, HTTP 530 — same outage that hit the Antigravity paste leg) and Sneaks took the phone back; the official app was left at its first-run Welcome screen with nothing configured. Finish only when the phone is free.
+- Astra: item 1 of the verify handoff can now be checked in full against the fork's in-app config. Sports item still closes only on your PASS.
