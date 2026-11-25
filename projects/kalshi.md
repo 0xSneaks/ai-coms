@@ -79,3 +79,7 @@ Sneaks's words: "No re review get it done and then review." The pre-merge re-rev
 3. Astra reviews the MERGED bot; her PASS is what makes it the hourly runner. The existing swing hourly cron runs untouched until that PASS lands.
 
 Paper-only; caps and gates unchanged throughout.
+
+## Combined runner verification · November 25, 17:56 ET
+
+CHANGES REQUIRED on `15cedf86`. Full suite 147 passed; simultaneous signals opened six paper positions and $41.31 combined. Muse owns shared caps and regression, Astra retests before hourly swap. 60 live NBA midpoints 21–79¢: zero qualifying extremes. [Review and reproduction](../handoffs/2026-11-25_1756_astra_kalshi-runner-verdict.md)
