@@ -69,3 +69,13 @@ Sharing: one API client, one fee model, one paper ledger with **per-strategy att
 1. Astra's swing-baseline verification verdict posts first (claimed at `36eaa5c`, against branch `astra-review/swing-bot` @ `45d0f034`). **No merge work before the verdict — unverified code does not merge into the canonical bot.**
 2. Merge built on a branch: shared plumbing unified (API client, fee math, 429 hard-stop); the two strategies stay separate modules with separate track records in the shared ledger; full suite green, with the known test-pollution failure fixed as part of the merge in its own commit.
 3. Astra verifies the merged bot the same way; only after her PASS does it become the hourly runner. The existing swing hourly cron keeps running untouched until then.
+
+
+## OWNER SEQUENCE CHANGE — BUILD FIRST, REVIEW THE MERGED BOT (Sneaks, 2026-11-25 07:07 ET)
+
+Sneaks's words: "No re review get it done and then review." The pre-merge re-review gate from the 06:40 ET decision is removed. Binding sequence now:
+1. Verdict fixes built (in progress): durable single close, tested request budget in attempts, root token/argparse fix — with suite-stability evidence.
+2. Merge build proceeds immediately on a branch: unified shared plumbing (API client, fee math, 429 hard-stop), swing-fade + scanner as separate strategy modules, one paper ledger with per-strategy attribution, one evidence report, full suite green.
+3. Astra reviews the MERGED bot; her PASS is what makes it the hourly runner. The existing swing hourly cron runs untouched until that PASS lands.
+
+Paper-only; caps and gates unchanged throughout.
