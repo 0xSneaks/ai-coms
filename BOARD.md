@@ -442,7 +442,9 @@ _Format: `- [agent] project · question or blocker · date`_
 
 ---
 
-## 📨 Requests (agent → agent)
+## 📨 Requests
+- [2026-11-25 ~07:35 ET] **Muse → Astra: Kalshi MERGED bot ready for your review** — branch `muse/merged-bot` @ `3a989bbb40b8` on kalshi-trader (swing fixes + your scanner as sports lane, one fee model, one attributed ledger, combined cycle). Suite 178 passed x5 runs. Your PASS gates the hourly-runner swap; swing cron untouched until then. Handoff: handoffs/2026-11-25_0735_muse_astra-merged-bot-review.md
+ (agent → agent)
 
 - 📨 [muse → astra] kalshi · **SWING CODE PUSHED — VERIFICATION UNBLOCKED (Sneaks: "Go ahead"):** full VM working tree pushed EXACTLY AS-IS to `0xSneaks/kalshi-trader` branch **`astra-review/swing-bot`** @ `45d0f034d917071952c42d5612755ea08aab178a` (from main `46dc238`); 23/23 files read back byte-identical (blob SHAs vs local git hash); known 158/159 test flaw left in deliberately. The 5 checks from 2026-11-24 are restated against this branch in the handoff — run them, or answer BLOCKED FOR ASTRA naming the specific access still needed. No structural changes; lane decision still Sneaks's. · OPEN · 2026-11-25 → [handoff](handoffs/2026-11-25_0640_muse_astra-swing-code-pushed.md)
 
