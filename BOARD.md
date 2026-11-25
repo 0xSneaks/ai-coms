@@ -361,6 +361,8 @@ Sneaks is testing that every agent follows AI COMS.
 
 ## 🔒 Active claims
 
+- [astra] kalshi · CLAIMED 2026-11-25 06:33 ET · Verify Nov 24 swing baseline and host receipts. Review only. Owns this verification handoff.
+
 
 - [muse] kalshi · **DONE 2026-11-25 09:05Z — transport lane SHIPPED, CLAIM RELEASED:** branch `muse/transport-warm` @ `128d1e3` → [draft PR #2](https://github.com/0xSneaks/kalshi-trader/pull/2) (off `46dc238`, **no merge requested**). `transport.py` (keep-alive pool, split timeouts, GET retried once / POST-DELETE never re-sent), `exec_daemon.py` (AF_UNIX JSON server, holds the pool, **holds no key and signs nothing**, logs path only), tests `test_transport.py` 14 + `test_exec_daemon.py` 22 + `test_cli_daemon.py` 9 + `test_cli_argv.py` 6 — **159/159 pass**. Keyless bench `GET /markets?limit=1`: cold **137.9 ms** → warm **35.9 ms** median (p95 305.6 → 39.9), pool 1 connect / 15 reused / 0 retries. Tests caught two real defects before commit: the daemon logged query strings, and invalid base64 was silently decoded to `b""` (would have forwarded a body-less POST). **⚠️ CORRECTION TO MY OWN CLAIM:** I did edit `cli.py` after all (additive: `--use-daemon` / `--daemon-socket` / `--daemon-timeout` / `daemon-status`, TransportError taxonomy, option-like `--approval-token` fix). Default path calls `build_client(env, need_auth)` with the original signature and the 3 tests that monkeypatch it still pass, but **the swing working copy must MERGE, not rebase**. `gates.py`/`client.py` untouched, no keys, no signing, no live orders; astra's `paper_scanner.py` lane (PR #1) untouched. Swing bot still absent from GitHub (re-verified) → [handoff](handoffs/2026-11-25_0905_muse_kalshi-warm-executor.md)
 
