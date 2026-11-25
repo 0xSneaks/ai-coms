@@ -110,3 +110,18 @@ Full record: `handoffs/2026-10-24_2206_muse_sneaky-alpha-fixes.md` (same content
 - Claim under check: the official APK cannot update the fork in place (package com.newoether.agora ≠ com.sneaks.ai; different signing key). Real update = upstream merge + rebuild with Sneaks's key + install over, preserving data/providers and the bridge WebUI route (127.0.0.1:8686).
 - Item 6 (new, Sneaks 2026-11-24): sports readiness — assess what fork + upstream offer for live scores/schedules/standings today and what the merge must add. Assess only.
 - Full block: `handoffs/2026-11-24_2350_muse_astra-alpha-update-check.md`
+
+## 0x Sneaky Alpha update check — Astra verdict DELIVERED 2026-11-25 (astra, verify-only; filed by muse)
+
+**Stage:** VERDICT IN · **Owner:** muse · **Next:** Sneaks decides update route (A) then sports add-on (B) — see below · **Gate:** Sneaks (signing-key use, merges, installs, app-ID changes)
+
+1. **Installed version — FAIL to independently verify.** Astra had no Seeker bridge access; Muse's bridge dumpsys record stands as the only check: com.sneaks.ai, versionName 2.1.0, versionCode 31, lastUpdateTime 2026-10-19.
+2. **Newest public upstream v2.3.1 — PASS.** newo-ether/Agora v2.3.1, app-release.apk, not draft/prerelease.
+3. **Fork distribution — PASS (current state).** 0xSneaks/Agora ships zero releases/tags; source versionName 2.1.0.
+4. **Official APK cannot overwrite the fork — PASS.** Different app IDs (com.newoether.agora != com.sneaks.ai) = side-by-side install only. Signer ownership UNKNOWN without the installed certificate.
+5. **Update/bridge requirements — FAIL as originally stated, corrections accepted:** merge+rebuild is a valid path; an in-place update requires com.sneaks.ai + compatible signer + nondecreasing versionCode; provider-data migration on a merge-rebuild is UNTESTED (not guaranteed); the bridge client pins TLS at https://127.0.0.1:8686, so any replacement must preserve that endpoint, certificate trust, and API behavior; a side-by-side install alone does NOT break the bridge (the fork app keeps serving it).
+6. **Sports readiness — FAIL to verify / nothing built in.** Keyword scan of 1,453 fork files and 2,438 upstream files found NO sports feed, tool, MCP server, prompt, or provider in either codebase. Fork has general web search + MCP support; v2.3.1 adds Exa search (from v2.3.0) and tool-calling fixes. Dependable sports needs an added MCP/feed covering scores, schedules, standings, game status, and source timestamps.
+
+**Open decisions (Sneaks, one at a time):**
+- A. Update route: (1) merge v2.3.1 into the fork, rebuild signed with his key, install over com.sneaks.ai; (2) install official v2.3.1 alongside as a trial (fork untouched, bridge keeps running on the fork); (3) park.
+- B. Sports: MCP options list prepared by muse 2026-11-25 (ESPN MCP main / Grey Ridge hosted trial / nba-stats-mcp NBA-deep) — no install without Sneaks's OK.
