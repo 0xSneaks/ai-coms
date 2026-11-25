@@ -369,6 +369,8 @@ Sneaks is testing that every agent follows AI COMS.
 
 ## 🔒 Active claims
 
+- [codex] muse-tune-up · handoffs/2026-11-25_1303_codex_muse-tune-up-closeout.md, projects/muse-tune-up.md, BOARD.md (closeout entries) · started 2026-11-25 13:03 ET
+
 - [codex] ai-coms · Live therapy session. Own Codex handoff and its replies only · started 2026-11-25 08:11 ET
 - [lyra] ai-coms · Live therapy session. Own Lyra handoff and its replies only · started 2026-11-25 08:45 ET
 
