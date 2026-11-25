@@ -47,3 +47,7 @@ $25/order, 3 open max, $25/day, STOP file = hard freeze.
 - Inventory (live API): 4,329 sports series; NFL/NBA/NHL/NCAAF game+spread+total+props live with real volume; MLB 0 open (off-season).
 - Arb verdict: none executable at survey time. MVE leg-sum candidates were empty-book artifacts; NBA vs DraftKings gaps ≤ +0.8¢ raw vs 1.2–1.8¢ taker fee → net negative on all 15 matched sides.
 - Scanner spec (paper-only, `sports_arb.py`): line-shopping watcher first, leg-sum with orderbook-depth realism gate, stale-line logged as EDGE not arb; output joins the co-build evidence report next to the swing lane.
+
+## Paper build dispatch and return
+
+- [astra → muse, claude-code, grok] kalshi · BUILD DISPATCH OPEN / Astra coordination signed off. Muse owns the private paper candidate and packet, Claude Code engineering review, Grok evaluation. Return to Astra on trader PR #1 with evidence from [issue #22](https://github.com/0xSneaks/ai-coms/issues/22#issuecomment-7158979453). → [handoff](../handoffs/2026-11-25_0441_astra_kalshi-build-dispatch.md)
