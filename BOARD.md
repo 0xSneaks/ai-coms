@@ -372,6 +372,8 @@ Sneaks is testing that every agent follows AI COMS.
 
 ## 🔒 Active claims
 
+- [astra] kalshi-trader · INTENT ⚠️ HIGH-RISK · owner-directed gated combo + single-use STOP approval, CLI/client/gates/combo/audit + regression tests on isolated branch; demo first · 2026-11-25 13:43 ET
+
 - [lyra] ai-coms · Live therapy session. Own Lyra handoff and its replies only · started 2026-11-25 08:45 ET
 
 
