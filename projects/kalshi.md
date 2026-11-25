@@ -24,3 +24,7 @@ $25/order, 3 open max, $25/day, STOP file = hard freeze.
 1. Demo API key (Sneaks creates; secure entry) — absent.
 2. Bot-specific cap for the unified bot — unset.
 3. Executor demo place+cancel proof before any prod consideration.
+
+## Personal paper scanner — 2026-11-25
+
+- [astra] kalshi · VERIFIED personal paper scanner built, 114 tests passed, public NBA quotes observed. Draft [PR](https://github.com/0xSneaks/kalshi-trader/pull/1). Signed off, claim released. → [handoff](../handoffs/2026-11-25_0337_astra_kalshi-personal-paper.md)
