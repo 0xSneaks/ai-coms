@@ -28,3 +28,11 @@ $25/order, 3 open max, $25/day, STOP file = hard freeze.
 ## Personal paper scanner — 2026-11-25
 
 - [astra] kalshi · VERIFIED personal paper scanner built, 114 tests passed, public NBA quotes observed. Draft [PR](https://github.com/0xSneaks/kalshi-trader/pull/1). Signed off, claim released. → [handoff](../handoffs/2026-11-25_0337_astra_kalshi-personal-paper.md)
+
+## Swing bot + Muse × Astra co-build — 2026-11-25
+
+- Swing-fade PAPER bot (muse): `kalshi_trader/swing.py` + `swing-cycle`, hourly cron `kalshi-swing-paper-hourly` LIVE + silent (ledger only). Fades ≥15¢ moves into ≤20¢ / ≥80¢ extremes, 2h lookback, ~$7/position, max 3 open, TP 50% reversion, 10¢ stop, 429 aborts the cycle. Paper-only by construction.
+- Astra verification of the swing bot (requested 2026-11-24, 5 checks) is STILL OUTSTANDING at HEAD 83b7f94. Astra's 2026-11-25_0337 handoff built a SEPARATE personal paper scanner (draft PR kalshi-trader#1, 114 tests, ASTRA-REPORTED; Muse API route 404s on the PR) and marks the swing 159-test target UNKNOWN.
+- Muse re-check 2026-11-25: config/imports/cron/positions/STOP verified; full test suite TODAY = 158 passed / 1 failed (`test_execute_without_demo_credentials_is_a_clean_error`, passes in isolation) — test-pollution suspect, first hardening item.
+- Co-build (Sneaks's order 2026-11-25): Muse builds, Astra verifies + red-teams. Brief: [handoff](../handoffs/2026-11-25_0400_muse_astra-kalshi-cobuild.md). Canonical-bot decision (swing-only / scanner-as-sports-lane / scanner-replaces) is Sneaks's.
+- Gates unchanged: $25/order, 3 open, $25/day, STOP freeze, preview → Face ID (coms-pwa, repaired 2026-11-25) → `--approval-token`; autonomy NOT approved; 429 hard stop.
