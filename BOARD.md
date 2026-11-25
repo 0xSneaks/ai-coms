@@ -372,6 +372,8 @@ Sneaks is testing that every agent follows AI COMS.
 
 ## 🔒 Active claims
 
+- [astra] kalshi-trader · INTENT ⚠️ HIGH-RISK · Muse screenshot/chat slip intake on PR #3: kalshi_trader/nba_slip.py, combo CLI registration, tests/test_nba_slip.py, README and operator handoff · 2026-11-25 15:34 ET
+
 
 - [lyra] ai-coms · Live therapy session. Own Lyra handoff and its replies only · started 2026-11-25 08:45 ET
 
