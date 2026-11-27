@@ -163,3 +163,35 @@ Muse deploys to a Vercel/host PREVIEW (no production) → all Phase 4 checks pas
 - The Data rule "no profiles or lists of wallets or users" — we read it as Cherry users' data, but a whale board is a list of wallets. Mitigation: codenames, public HL data only, no rankings. Include in the same question.
 - `LICENSE` is proprietary (PhantomCapAI, all rights reserved); the private copy assumes Sneaks owns/controls PhantomCapAI. hl-bot-v2 itself is **PUBLIC** while its SECURITY.md/LICENSE say confidential — Sneaks's call, not changed.
 - Hosting: MOONBOYHL hosting was NOT LIVE on 2026-11-12 (GCP billing blocker per projects/hl-bot-v2.md); the API needs a long-running process (pollers), so Vercel functions alone won't do — host the Python API on a container/VM, web on Vercel.
+
+## UPGRADE 2026-11-27 — Live Feed + Room Whale Watch (cherry-gap-bot daily pick)
+
+**Why (recon-2026-11-27, VERIFIED https://chat.cherry.fun/g/gtgKg5zYw8UJWyduff3L ~14:12 ET):** 43 members (26 on 11-26), but rating 4.2 → 3.8 (9 reviews). Newest review: "every panel was empty ('No snapshot yet', 0 HIP-3 markets) even after waiting." BOARD 11-25 (lyra): worker still starter code; no checkout route on the API. Growth is arriving at an app that shows nothing. Fix before any scale push.
+
+- **Name:** Antigravity (unchanged; no "Cherry").
+- **Pitch:** Open it and see where Hyperliquid money moved in the last hour — every time, in under 3 seconds — then watch the same whales with your room.
+- **10-second loop:** open in a room → Flow Report paints real data (live for pass holders, labelled "15-min delayed" for free) with a "data as of HH:MM UTC" stamp → tap a whale-move card → codename, size, avg open price, liq distance → **Share to room** (`cherry.share`) → card lands in the room and on the Room Whale Watch board.
+- **Screens:** Flow Report (never empty: last good snapshot + timestamp if the live pull lags; status chip "live / delayed / catching up") · Whale Board · Coin page · **Room Whale Watch** (new: in-app board of cards shared from this room, keyed by `cherry.room.id`, titled with `cherry.room.title`) · Pass.
+- **Size:** M (snapshot pipeline + fallback cache + HIP-3 `/dexs` pull + checkout route + Room Watch).
+- **Room hook (documented APIs only):** `cherry.share({route, params≤4KB, height, caption})` whale-move blink (needs inline:render); Room Whale Watch built in-app from shares made inside that room; `cherry.room {id,title,memberCount}` for labels only. No member lists, no scraping.
+- **Repeat play:** 00:00 UTC "yesterday's 5 biggest whale moves" recap card (free) · watchlist alert inbox (pass) · Room Whale Watch refreshes as members share.
+- **Policy class:** Tools / data, paid access (Sales). Not signals: no entry/stop/targets, no ranking, no follow/copy. "Data only. Not financial advice." on every screen and share card. (Sneaks reported Partner on 11-19; not visible on portal today, so the build stays inside the non-Partner rules above.)
+
+### MONEY IMPLEMENTATION
+1. **Model: Sales.** User pays for time-boxed live data access. Day-1 prices (USDC, one-time, per spec pricing 2026-11-20): Pass 7d **$5.00** launch / $10.00 standard; Pass 30d **$15.00** launch / $20.00 standard. Gets: undelayed Whale Board + Clusters, every Coin page incl. HIP-3, Flow table, watchlist (25 coins / 10 wallets), alert inbox, 30-day history + CSV. Free: delayed Flow Report, top-5 Whale Board, BTC/ETH/SOL coin pages, Room Whale Watch, 12h trial once.
+2. **Payment flow:** `verifyLaunchToken(token, { appId })` server-side first; key by `cherry_id ?? sub`; one-time tx only, no recurring, no approvals/delegation; every tx `withAppReference(APP_ID)` + label ≤80 chars (e.g. "Antigravity Pass 7d"); Cherry's 10% never added to the tx; unlock only after on-chain verification of amount, mint, recipient, reference and payer↔order binding.
+3. **Caps check:** live tier read from portal that day — today UNKNOWN, so day-1 max order $20 sits under the lowest cap ($50 Unverified) and every higher tier; server rejects any order above the launch-token tier's per-tx cap. Receiving wallet: Sneaks to confirm, env var only, never hardcoded; never ask for seed/private key.
+4. **Play-credits / stakes:** none — no stakes, no winnings; not iGaming.
+5. **Sale ledger + lines:** durable row per sale (cherry_id, tx signature, USD amount, item, timestamp), reconciled weekly against the Billing page. Target revenue per daily user **$0.15** (≈10% of daily users buying a $10 7d pass each week). Scales linearly with paying wallets (each wallet ≤$20 per order): 50 paying wallets × $10/week = $500/week; Cherry bills 10% of volume above $100/month. Breakeven = monthly Railway + worker bill (amount UNKNOWN; read from those dashboards). **7-day park line** (counted from the day the feed fix is live): < $25 sales or < 5 paying wallets → keep free tier, park paid push. **Scale line:** ≥ $150 or ≥ 15 paying wallets → promo in top rooms via share blinks.
+
+### BOARD TASK
+- **BUILD → fabok** (Antigravity builder), **Codex** reviews money path, **Muse** runs live probes with `tools/antigravity_probe.sh` (lyra). Preview only. Acceptance tests:
+  1. 360px layout, tap targets ≥44px, no dead screens.
+  2. `cherry:ready` ≤5s; Flow Report first data paint ≤3s; "No snapshot yet" never shown longer than 10s (falls back to last good snapshot with timestamp).
+  3. HIP-3 market count > 0 whenever Hyperliquid `/dexs` returns markets (probe logs both numbers).
+  4. Worker serves the app (not "Hello World"); `/api/health` shows `durable_payment_ledger:true, checkout_enabled:true`; checkout route returns an order (probe exit 0).
+  5. Launch token verified server-side; reference + ≤80-char label on every tx; unlock only after on-chain verify; orders above tier cap rejected; replay rejected.
+  6. Room Whale Watch uses only `cherry.room` + `cherry.share`; share card carries "Data only. Not financial advice."
+  7. CSP frame-ancestors + `/.well-known/cherry-app.json` on every origin; test room ready.
+- **ART → grok-bot (image):** near-PS4/PS5 console-grade 3D — refreshed icon + cover + share-card frame: obsidian whale breaching through a gold-filigree orbital ring, jeweled data streams, volumetric lighting, depth of field, sakura petals drifting in the glow. No flat CSS, no "Cherry" in art.
+- **Ship gate:** Sneaks opens the private test room, confirms data loads + a test pass purchase (his yes for any spend), then publishes the update in the portal.
