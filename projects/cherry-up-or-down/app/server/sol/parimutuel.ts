@@ -98,8 +98,7 @@ export function settlePool(bets: PoolBet[], outcome: Outcome, p: SettleParams): 
   if (winPool === 0n) return refundAll(outcome, 'no_winners', bets, total);
   if (losePool === 0n) return refundAll(outcome, 'no_losers', bets, total);
 
-  let fee = (total * BigInt(p.feeBps)) / 10_000n;
-  if (p.winnerNeverLoses && fee > losePool) fee = losePool;
+  const fee = poolFee(total, losePool, p.feeBps, p.winnerNeverLoses);
   const distributable = total - fee;
   let paid = 0n;
   const results: BetResult[] = bets.map((b) => {
@@ -112,11 +111,16 @@ export function settlePool(bets: PoolBet[], outcome: Outcome, p: SettleParams): 
   return { outcome, reason: 'settled', totalPool: total, houseTake: fee + dust, fee, dust, results };
 }
 
+function poolFee(total: bigint, losingPool: bigint, feeBps: number, winnerNeverLoses: boolean): bigint {
+  const fee = (total * BigInt(feeBps)) / 10_000n;
+  return winnerNeverLoses && fee > losingPool ? losingPool : fee;
+}
+
 /** Indicative multiplier for the UI (not a promise): what 1 lamport on `side` returns if the pool closed now. */
-export function indicativeMultiplierBps(upPool: bigint, downPool: bigint, side: Side, feeBps: number): number | null {
+export function indicativeMultiplierBps(upPool: bigint, downPool: bigint, side: Side, feeBps: number, winnerNeverLoses: boolean): number | null {
   const total = upPool + downPool;
   const win = side === 'up' ? upPool : downPool;
   if (win === 0n || total === win) return null;
-  const distributable = total - (total * BigInt(feeBps)) / 10_000n;
+  const distributable = total - poolFee(total, total - win, feeBps, winnerNeverLoses);
   return Number((distributable * 10_000n) / win);
 }

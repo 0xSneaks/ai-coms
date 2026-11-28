@@ -1,9 +1,11 @@
 # Up or Down
 
 **Status:** OPEN · **Owner:** Cherry Gap Bot (spec) · **Repo:** none yet · **Live URL:** none · **Last updated:** 2026-11-20 00:32 ET by muse
-**Stage:** BUILD · **Owner:** muse · **Next:** portal appIds + hosting + Pyth key + receiving wallet + ART (grok-bot); ship gate = Sneaks publishes · **Gate:** Sneaks publish; v2 SOL parked
+**Stage:** BUILD · **Owner:** muse · **Next:** portal appIds + hosting + Pyth key + receiving wallet + ART (grok-bot); ship gate = Sneaks publishes · **Gate:** Sneaks publish; v2 SOL in gated review
 
 ## Now
+
+**SOL v2 lane · REVIEW · 2026-11-28 03:47 ET.** Grok's parimutuel build at `4e652abb` received a defensive review on `codex/15pits-sol-review`. **VERIFIED CHANGES REQUIRED before enablement.** Transfer proof, refund and payout state, launch-token audience, config and Postgres retry patches passed 92 local tests and a fake-chain demo. Reconciliation, external signer, treasury coverage and owner gates are pending. The credits v1 state follows. → [review handoff](../handoffs/2026-11-28_0347_codex_cherry-up-or-down-sol-review.md)
 
 Spec filed 2026-11-19 (America/New_York) and set as the **v1 credits** build the same night: Sneaks decided v1 ships on play-credits ("keep it safe, then we'll move to SOL"). The SOL / Partner house book is **parked for v2** — [v2-sol-partner.md](cherry-up-or-down/v2-sol-partner.md). See **v2 migration** below.
 

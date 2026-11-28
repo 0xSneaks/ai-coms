@@ -180,6 +180,17 @@ describe('tampered deposits', () => {
     expect(await game.confirmIntent(a, intent.intentId, sig)).toMatchObject({ status: 'failed' });
   });
 
+  it('a failed payment attempt leaves the intent available for a successful retry', async () => {
+    const a = user(1);
+    const intent = await game.createIntent(a, 'BTC', 'BTC', 'up', String(SOL));
+    const blockTime = Math.floor(now / 1000);
+    const failed = chain.land(intent.transaction, { blockTime, err: { InstructionError: [0, 'x'] } });
+    expect(await game.confirmIntent(a, intent.intentId, failed)).toMatchObject({ status: 'failed' });
+    const paid = chain.land(intent.transaction, { blockTime });
+    expect(await game.confirmIntent(a, intent.intentId, paid)).toMatchObject({ status: 'accepted' });
+    expect(await jobs()).toHaveLength(0);
+  });
+
   it('payment landing after the intent expired / after lock → refunded', async () => {
     const a = user(1);
     const intent = await game.createIntent(a, 'BTC', 'BTC', 'up', String(SOL));
@@ -331,9 +342,24 @@ describe('payout signer safety', () => {
     chain.land(p1.transaction, { blockTime: Math.floor(now / 1000) }); // sent, never reported
     await expect(game.preparePayout(job.id)).rejects.toThrow(/prepared recently/);
     now += 121_000;
+    chain.slot = p1.lastValidBlockHeight + 1;
     const p2 = await game.preparePayout(job.id);
     expect(p2.alreadyPaid).toBe(true);
     expect((await jobs())[0]!.status).toBe('confirmed');
+  });
+
+  it('only one concurrent prepare returns the unsigned payout', async () => {
+    const job = await settledJob();
+    const results = await Promise.allSettled([game.preparePayout(job.id), game.preparePayout(job.id)]);
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    expect(results.filter((r) => r.status === 'rejected')).toHaveLength(1);
+  });
+
+  it('elapsed wall time alone does not release a prepared payout', async () => {
+    const job = await settledJob();
+    await game.preparePayout(job.id);
+    now += 121_000;
+    await expect(game.preparePayout(job.id)).rejects.toThrow(/blockhash/);
   });
 
   it('a payout signature that does not match the job (amount/recipient) is rejected', async () => {

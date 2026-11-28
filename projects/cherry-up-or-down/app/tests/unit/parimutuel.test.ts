@@ -73,8 +73,10 @@ describe('parimutuel settlement (integer lamports)', () => {
   });
 
   it('indicative multiplier', () => {
-    expect(indicativeMultiplierBps(1_000n, 3_000n, 'up', 500)).toBe(38_000);
-    expect(indicativeMultiplierBps(0n, 3_000n, 'up', 500)).toBeNull();
+    expect(indicativeMultiplierBps(1_000n, 3_000n, 'up', 500, true)).toBe(38_000);
+    expect(indicativeMultiplierBps(1_000n, 1n, 'up', 500, true)).toBe(10_000);
+    expect(indicativeMultiplierBps(1_000n, 1n, 'up', 500, false)).toBe(9_510);
+    expect(indicativeMultiplierBps(0n, 3_000n, 'up', 500, true)).toBeNull();
   });
 });
 

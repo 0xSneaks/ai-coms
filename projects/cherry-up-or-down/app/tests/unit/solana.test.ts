@@ -6,6 +6,7 @@ import {
   buildTransferTransaction,
   checkTransfer,
   intentReferenceKey,
+  HttpSolanaRpc,
   isSignatureShape,
   type TransferExpectation,
 } from '../../server/sol/solana';
@@ -69,13 +70,16 @@ describe('checkTransfer — tampering matrix (every case credits nothing)', () =
     ['second transfer', (t) => { t.instructions.push(structuredClone(t.instructions[0]!)); }, 'unexpected_shape'],
     ['source swapped', (t) => { (t.instructions[0]!.parsed as { info: Record<string, unknown> }).info.source = addr(); }, 'payer_mismatch'],
     ['wrong recipient', (t) => { (t.instructions[0]!.parsed as { info: Record<string, unknown> }).info.destination = addr(); }, 'wrong_recipient'],
-    ['underpaid by 1', (t, f) => { (t.instructions[0]!.parsed as { info: Record<string, unknown> }).info.lamports = Number(f.exp.lamports) - 1; }, 'underpaid'],
-    ['overpaid by 1', (t, f) => { (t.instructions[0]!.parsed as { info: Record<string, unknown> }).info.lamports = Number(f.exp.lamports) + 1; }, 'overpaid'],
+    ['underpaid by 1', (t, f) => { (t.instructions[0]!.parsed as { info: Record<string, unknown> }).info.lamports = Number(f.exp.lamports) - 1; t.postBalances[1]! -= 1; }, 'underpaid'],
+    ['overpaid by 1', (t, f) => { (t.instructions[0]!.parsed as { info: Record<string, unknown> }).info.lamports = Number(f.exp.lamports) + 1; t.postBalances[1]! += 1; }, 'overpaid'],
     ['float lamports', (t) => { (t.instructions[0]!.parsed as { info: Record<string, unknown> }).info.lamports = 1.5; }, 'bad_amount'],
     ['intent reference stripped', (t, f) => { t.instructions[0]!.accounts = t.instructions[0]!.accounts!.filter((a) => a !== f.ref); }, 'missing_reference'],
     ['app reference stripped', (t, f) => { t.instructions[0]!.accounts = t.instructions[0]!.accounts!.filter((a) => a !== f.app); }, 'missing_reference'],
     ['memo for another intent', (t) => { t.instructions[1]!.parsed = 'uod:stake:other'; }, 'memo_mismatch'],
     ['two memos', (t) => { t.instructions.push(structuredClone(t.instructions[1]!)); }, 'memo_mismatch'],
+    ['receiver balance unreadable', (t) => { t.postBalances[1] = Number.MAX_SAFE_INTEGER + 1; }, 'balance_unreadable'],
+    ['receiver delta is inconsistent', (t) => { t.postBalances[1]! += 1; }, 'balance_delta_mismatch'],
+    ['invalid block time', (t) => { t.blockTime = 1500.5; }, 'no_block_time'],
     ['balance did not move', (t) => { t.postBalances = [...t.preBalances]; }, 'balance_delta_mismatch'],
     ['predated', (t) => { t.blockTime = 999; }, 'predated_payment'],
     ['after expiry/lock', (t) => { t.blockTime = 2001; }, 'late_payment'],
@@ -111,5 +115,44 @@ describe('checkTransfer — tampering matrix (every case credits nothing)', () =
       }),
       { numRuns: 500 },
     );
+  });
+});
+
+describe('finalized RPC decoding', () => {
+  it('checks the configured cluster before serving money routes', async () => {
+    const rpc = new HttpSolanaRpc('https://unused.invalid', async (_url, init) => {
+      expect(JSON.parse(String(init.body)).method).toBe('getGenesisHash');
+      return Response.json({ result: 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG' });
+    });
+    await expect(rpc.assertCluster('devnet')).resolves.toBeUndefined();
+    await expect(rpc.assertCluster('mainnet-beta')).rejects.toThrow(/SOLANA_CLUSTER/);
+  });
+
+  it('verifies transfer references from the documented compiled instruction accounts', async () => {
+    const f = fixture();
+    const d = decodeTx(f.b64);
+    const t = parsed(f.b64);
+    const signature = encodeBase58(new Uint8Array(64).fill(42));
+    const rpc = new HttpSolanaRpc('https://unused.invalid', async (_url, init) => {
+      const request = JSON.parse(String(init.body));
+      expect(request.params[1]).toMatchObject({ encoding: 'json', commitment: 'finalized' });
+      return Response.json({ result: {
+        slot: t.slot,
+        blockTime: t.blockTime,
+        meta: { err: null, preBalances: t.preBalances, postBalances: t.postBalances, innerInstructions: [] },
+        transaction: {
+          signatures: [signature],
+          message: {
+            accountKeys: d.keys,
+            instructions: d.ixs.map((ix) => ({
+              programIdIndex: d.keys.indexOf(ix.program),
+              accounts: ix.accounts.map((a) => d.keys.indexOf(a)),
+              data: encodeBase58(ix.data),
+            })),
+          },
+        },
+      } });
+    });
+    expect(checkTransfer(await rpc.getTransaction(signature), f.exp)).toMatchObject({ ok: true });
   });
 });

@@ -47,10 +47,10 @@ Ported here as `server/sol/base58.ts` (verbatim), `server/sol/solana.ts` (RPC + 
 | failed payment → manual | provable payment that can't enter the pool (late, duplicate, cap, round closed, over/under) → **refund job keyed by signature** (UNIQUE `source_signature`), dust < min bet → manual |
 | no reconciliation sweep | worker finds unconfirmed payments via `getSignaturesForAddress(intentReference)` |
 | no payouts | settlement → payout/refund **jobs**; executed by an external signer (docs/PAYOUT-SIGNER.md); every payout tx verified on-chain against the job before it is marked paid |
-| — | inner-instruction (CPI) ban, program allow-list (System, Memo, ComputeBudget), receiver balance-delta cross-check |
+| — | inner-instruction (CPI) ban, program allow-list (System, Memo, ComputeBudget), exact receiver balance-delta cross-check from finalized compiled instructions |
 
 Official Cherry flow used: SDK `wallet.signAndSendTransaction(tx, { label })`, app reference key on the
-transfer, launch-token verification server-side (`server/auth.ts`, RS256 vs Cherry JWKS), `payment_wallet ?? sub`.
+transfer, launch-token verification server-side (`server/auth.ts`, RS256 vs Cherry JWKS and a required listing audience), `payment_wallet ?? sub`.
 Cherry has no hosted checkout/billing product for SOL stakes (portal docs: Wallet & limits, Monetization) —
 the app is the operator, Cherry never holds funds.
 
@@ -82,7 +82,7 @@ the app is the operator, Cherry never holds funds.
 | 9 | Rolled-back fork | only `finalized` accepted | `not finalized yet → pending` |
 | 10 | Stale/manipulated price | Pyth print must be within 5 s of the instant and conf ≤ 0.5 %; otherwise void + full refunds; never mock prices in SOL mode | `stale price → void`, `Hermes down` |
 | 11 | Settlement rounding theft / overpay | integer floors, invariant Σout + house = pool, winner ≥ stake | 5 property suites, 3000 runs each |
-| 12 | Payout signer crashes after broadcast → double pay | job reference key; re-prepare blocked 120 s and checks chain for an earlier tx on the reference first | `signer crash after broadcast` |
+| 12 | Payout signer crashes after broadcast → double pay | atomic prepare, 120 s cooldown, finalized blockhash expiry and a context-bound reference lookup | `signer crash after broadcast` |
 | 13 | Signer reports a wrong tx | payout verified on-chain vs job (from treasury, to, amount, reference, memo) | `payout signature that does not match` |
 | 14 | Griefing with dust deposits to farm refund fees | deposits < min bet are not auto-refunded | `dust payment` |
 | 15 | Cap bypass with parallel intents | live intents count toward daily cap; caps re-checked inside the accept tx | `daily cap`, `round pool cap` |
@@ -93,8 +93,11 @@ the app is the operator, Cherry never holds funds.
 ### Known gaps (for Codex / before mainnet)
 
 - Rate limiter is in-memory (one instance). Multi-instance hosting needs Redis/Upstash.
-- Postgres `SERIALIZABLE` can raise serialization failures under load → client retries (handled as 500 → retry). Consider explicit retry wrapper.
+- The Postgres adapter retries aborted serialization/deadlock transactions up to three attempts. Cross-client concurrency with an external Postgres instance still needs verification.
 - Chart's dashed target line in SOL mode still shows the demo open mark (TO BEAT block is hidden); draw the lock strike instead.
-- Treasury solvency monitor (balance ≥ Σ queued jobs) and alerting not built.
+- Treasury solvency monitor and alerting are pending. Coverage must include open accepted stakes, unpaid payout/refund jobs, and fee reserves.
 - Self-exclusion / responsible-play limits UI, geo-blocking (Cherry blocks only CU/IR/KP/SD) not built — legal call for Sneaks.
 - No external audit. Not run against devnet with a real Cherry wallet yet (needs portal appId + a test treasury).
+
+- The worker scans at most 200 intents ordered oldest first and retains expired intents in that set. A durable reconciliation cursor and round-level completeness check are needed before SOL enablement. Reconciliation also needs a path for unreported repeat deposits on previously resolved intents.
+- Startup validates the configured cluster's genesis hash and requires a signer bearer. A real Cherry launch must be checked for the required audience before enablement.

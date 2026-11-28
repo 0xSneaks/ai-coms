@@ -71,7 +71,9 @@ export function readSolConfig(env: Record<string, string | undefined>): SolConfi
   const cluster = (s('SOLANA_CLUSTER') ?? 'devnet') as SolConfig['cluster'];
   if (cluster !== 'devnet' && cluster !== 'mainnet-beta') problems.push('SOLANA_CLUSTER must be devnet or mainnet-beta');
   const rpcUrl = s('SOLANA_RPC_URL') ?? (cluster === 'devnet' ? 'https://api.devnet.solana.com' : '');
-  if (!rpcUrl.startsWith('https://')) problems.push('SOLANA_RPC_URL must be an https URL');
+  if (!URL.canParse(rpcUrl) || new URL(rpcUrl).protocol !== 'https:') {
+    problems.push('SOLANA_RPC_URL must be an https URL');
+  }
   const treasury = s('UOD_TREASURY_ADDRESS') ?? '';
   if (!isValidSolanaPublicKey(treasury)) problems.push('UOD_TREASURY_ADDRESS must be a base58 32-byte PUBLIC key (never a secret key)');
 
@@ -83,7 +85,9 @@ export function readSolConfig(env: Record<string, string | undefined>): SolConfi
       appIds[l] = v;
     }
   }
-  if (Object.keys(appIds).length === 0) problems.push('set at least one CHERRY_APP_ID_<LISTING> (e.g. CHERRY_APP_ID_BTC)');
+  const ids = Object.values(appIds);
+  if (ids.length === 0) problems.push('set at least one CHERRY_APP_ID_<LISTING> (e.g. CHERRY_APP_ID_BTC)');
+  if (new Set(ids).size !== ids.length) problems.push('CHERRY_APP_ID_<LISTING> values must be distinct');
 
   const assetList = (s('UOD_SOL_ASSETS') ?? 'BTC').split(',').map((x) => x.trim().toUpperCase());
   const assets = assetList.filter((a): a is Asset => (ASSETS as readonly string[]).includes(a));
@@ -97,6 +101,11 @@ export function readSolConfig(env: Record<string, string | undefined>): SolConfi
   const tiePolicy = (s('UOD_TIE_POLICY') ?? 'refund') as SolConfig['tiePolicy'];
   if (tiePolicy !== 'refund' && tiePolicy !== 'house') problems.push('UOD_TIE_POLICY must be refund or house');
 
+  const winnerNeverLoses = s('UOD_WINNER_NEVER_LOSES') ?? 'true';
+  if (winnerNeverLoses !== 'true' && winnerNeverLoses !== 'false') {
+    problems.push('UOD_WINNER_NEVER_LOSES must be true or false');
+  }
+
   const cfg: SolConfig = {
     enabled: true,
     cluster,
@@ -109,7 +118,7 @@ export function readSolConfig(env: Record<string, string | undefined>): SolConfi
     feeBps: int('UOD_FEE_BPS', 500, 0, 2_000),
     tiePolicy,
     minPlayers: int('UOD_MIN_PLAYERS', 2, 2, 1000),
-    winnerNeverLoses: (s('UOD_WINNER_NEVER_LOSES') ?? 'true') === 'true',
+    winnerNeverLoses: winnerNeverLoses === 'true',
     minBetLamports: sol('UOD_MIN_BET_SOL', '0.01'),
     maxBetLamports: sol('UOD_MAX_BET_SOL', '1'),
     dailyCapLamports: sol('UOD_DAILY_CAP_SOL', '5'),
@@ -122,6 +131,11 @@ export function readSolConfig(env: Record<string, string | undefined>): SolConfi
     priceMaxConfBps: int('UOD_PRICE_MAX_CONF_BPS', 50, 1, 1_000),
     settleGraceSec: int('UOD_SETTLE_GRACE_SEC', 60, 10, 900),
   };
+  if (cfg.lockGuardSec * 1000 >= cfg.betMs) problems.push('UOD_LOCK_GUARD_SEC must be shorter than the betting window');
+  if (cfg.roundPoolCapLamports < cfg.minBetLamports || cfg.roundPoolCapLamports > BigInt(Number.MAX_SAFE_INTEGER)) {
+    problems.push('UOD_ROUND_POOL_CAP_SOL must cover a minimum stake and fit in safe-integer lamports');
+  }
+  if (cfg.maxBetLamports > BigInt(Number.MAX_SAFE_INTEGER)) problems.push('UOD_MAX_BET_SOL must fit in safe-integer lamports');
   if (cfg.betMs >= cfg.roundMs) problems.push('UOD_BET_MINUTES must be < UOD_ROUND_MINUTES');
   if (cfg.minBetLamports <= 0n || cfg.minBetLamports > cfg.maxBetLamports) problems.push('need 0 < UOD_MIN_BET_SOL ≤ UOD_MAX_BET_SOL');
   if (cfg.maxBetLamports > cfg.dailyCapLamports) problems.push('UOD_MAX_BET_SOL must be ≤ UOD_DAILY_CAP_SOL');

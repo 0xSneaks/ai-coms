@@ -1,3 +1,5 @@
+import { setTimeout as delay } from 'node:timers/promises';
+
 /**
  * Minimal Postgres access (same `Queryable` / `tx` shape as Cherry Royale's
  * src/db). Production: node-postgres Pool via DATABASE_URL. Tests: PGlite
@@ -89,8 +91,22 @@ CREATE TABLE IF NOT EXISTS uod_payout_jobs (
   signature     TEXT UNIQUE,
   created_ms    BIGINT NOT NULL
 );
+ALTER TABLE uod_payout_jobs ADD COLUMN IF NOT EXISTS last_valid_block_height BIGINT;
 CREATE INDEX IF NOT EXISTS uod_jobs_status ON uod_payout_jobs(status);
 `;
+
+/** Retry only Postgres failures that guarantee the transaction was aborted. */
+export async function retryAbortedTransaction<T>(run: () => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await run();
+    } catch (error) {
+      const code = (error as { code?: string } | null)?.code;
+      if (attempt >= 3 || (code !== '40001' && code !== '40P01')) throw error;
+      await delay(15 * attempt + Math.floor(Math.random() * 15));
+    }
+  }
+}
 
 /** node-postgres adapter (production). BIGINT comes back as string → use big(). */
 export async function openPg(databaseUrl: string): Promise<Database> {
@@ -101,24 +117,26 @@ export async function openPg(databaseUrl: string): Promise<Database> {
       const r = await pool.query(sql, params as unknown[]);
       return { rows: r.rows, rowCount: r.rowCount ?? 0 };
     },
-    async tx(fn) {
-      const client = await pool.connect();
-      try {
-        await client.query('BEGIN ISOLATION LEVEL SERIALIZABLE');
-        const out = await fn({
-          async query(sql, params) {
-            const r = await client.query(sql, params as unknown[]);
-            return { rows: r.rows, rowCount: r.rowCount ?? 0 };
-          },
-        });
-        await client.query('COMMIT');
-        return out;
-      } catch (e) {
-        await client.query('ROLLBACK').catch(() => {});
-        throw e;
-      } finally {
-        client.release();
-      }
+    tx(fn) {
+      return retryAbortedTransaction(async () => {
+        const client = await pool.connect();
+        try {
+          await client.query('BEGIN ISOLATION LEVEL SERIALIZABLE');
+          const out = await fn({
+            async query(sql, params) {
+              const r = await client.query(sql, params as unknown[]);
+              return { rows: r.rows, rowCount: r.rowCount ?? 0 };
+            },
+          });
+          await client.query('COMMIT');
+          return out;
+        } catch (e) {
+          await client.query('ROLLBACK').catch(() => {});
+          throw e;
+        } finally {
+          client.release();
+        }
+      });
     },
     async close() {
       await pool.end();
