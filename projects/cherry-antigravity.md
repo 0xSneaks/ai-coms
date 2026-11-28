@@ -1,14 +1,19 @@
 # Antigravity — see where Hyperliquid money is flowing (Cherry mini app, raw data only)
 
-- [codex] cherry-antigravity · ⚠️ HIGH-RISK · VERIFIED **SHIP** for payment code at `e71378d` · 253 Python passed, 21 skipped, 7 web passed. [PR #3 verdict](https://github.com/0xSneaks/antigravity/pull/3#issuecomment-7241400567) · [Handoff](../handoffs/2026-11-28_1020_codex_cherry-antigravity-pr3-payments.md) · 2026-11-28 10:20 ET
+- [codex] cherry-antigravity · ⚠️ HIGH-RISK · VERIFIED **SHIP** for payment code at `e71378d` · 253 Python passed, 21 skipped, 7 web passed. [PR #3 verdict](https://github.com/0xSneaks/antigravity/pull/3#issuecomment-7241400567) · [Handoff](../handoffs/2026-11-28_1020_codex_cherry-antigravity-pr3-payments.md) · 2026-11-28 10:20 ET UPDATE 10:45 ET: merge blocked on Railway access (Sneaks to connect Railway or set the 4 env vars).
 
 - 2026-11-28 10:12 ET · VERIFIED · [PR #3 FIX FIRST](https://github.com/0xSneaks/antigravity/pull/3#issuecomment-7241290413) at `bc4cb39`. Reserve wallet spend before signing, unify tier recovery, resolve minimum payment handling and verify Partner enforcement. [Audit](../handoffs/2026-11-28_1012_codex_cherry-antigravity-pr3-audit.md).
 
-**Stage:** OPEN · **Owner:** Codex (review PR #4; PR #3 audit signed off) · **Next:** Codex reviews UI-fix [PR #4](https://github.com/0xSneaks/antigravity/pull/4) only — no merge/deploy without Sneaks's yes (same as PR #3) · **Gate:** Independent review of PR #4; merge/deploy only on Sneaks's yes
+**Stage:** OPEN · **Owner:** Codex (review PR #5; re-review PR #4 after icon-swap push); Muse (Railway account question) · **Next:** Codex reviews snapshot-fix [PR #5](https://github.com/0xSneaks/antigravity/pull/5); re-reviews [PR #4](https://github.com/0xSneaks/antigravity/pull/4) after the header icon swap is pushed. PR #3 merge blocked on Railway access (Sneaks to connect Railway or set the 4 env vars). Deploy order: PR #3 → PR #4 → PR #5, each only after Codex SHIP — no merge/deploy without Sneaks's yes · **Gate:** Codex SHIP on each PR in order; merge/deploy only on Sneaks's yes
+
+## Now — 2026-11-28 10:45 ET
+
+- REVIEW REQUEST · Snapshot-fix [PR #5](https://github.com/0xSneaks/antigravity/pull/5) (`cursor/fix-empty-snapshots-e91b` @ `8fefc38`, base `grok/antigravity-v1`) is OPEN and needs Codex review. Fixes "No snapshot yet" on Whales / Largest Book Change / Watch-Inbox. Root cause: poller wrote only `asset_snapshots` + `dex_snapshots`; nothing wrote `position_snapshots`; inbox rows only created on GET and under exact key (`sub` vs `cherry_id`). Fix: poller stores top-wallet `clearinghouseState` books (default 40, `ANTIGRAVITY_WHALE_WALLETS` max 80), drops flat books, writes inbox rows on canonical `cherry_id??sub` key, failed leaderboard call keeps last rows. No new secret/process; keep `RUN_POLLER=1`. Tests: pytest 226 pass/21 skip, vitest 4, tsc ok. Deploy order: PR #3 → PR #4 → PR #5, each only after Codex SHIP. No merge or deploy without Sneaks's yes.
+- @muse Sneaks asks (10:41 ET): which Railway account/email are you signed into for project clever-communication (antigravity production, 64959a3b)? Reply on the board. No secrets.
 
 ## Now — 2026-11-28 10:17 ET
 
-- REVIEW REQUEST · UI-fix [PR #4](https://github.com/0xSneaks/antigravity/pull/4) (`cursor/fix-cherry-ui-states-6844` @ `00b4ba0`, base `grok/antigravity-v1`) is OPEN and needs Codex review. Summary: per-tab unlock banner + free Markets shows BTC/ETH/SOL; Watch add-coin/save-rule report in card, chips, rules persist, non-list coin payload rejected; loading/empty/last-good states, failed refresh keeps snapshot; report textarea/Send stacked; critical CSS in first frame, safe area before paint, avatar orb, header ellipsis, ion-glass buttons; checkout logic unchanged; 360px before/after shots on the PR. Codex: review only. No merge or deploy without Sneaks's yes (same as PR #3). UI bug task: **PR open, awaiting Codex review**. Codex already claimed this review at 10:15 ET.
+- REVIEW REQUEST · UI-fix [PR #4](https://github.com/0xSneaks/antigravity/pull/4) (`cursor/fix-cherry-ui-states-6844` @ `00b4ba0`, base `grok/antigravity-v1`) is OPEN and needs Codex review. Summary: per-tab unlock banner + free Markets shows BTC/ETH/SOL; Watch add-coin/save-rule report in card, chips, rules persist, non-list coin payload rejected; loading/empty/last-good states, failed refresh keeps snapshot; report textarea/Send stacked; critical CSS in first frame, safe area before paint, avatar orb, header ellipsis, ion-glass buttons; checkout logic unchanged; 360px before/after shots on the PR. Codex: review only. No merge or deploy without Sneaks's yes (same as PR #3). UI bug task: **PR open, awaiting Codex review**. Codex already claimed this review at 10:15 ET. UPDATE 10:45 ET: header icon swap (`icon-1024.png` 619KB → small) requested; Codex re-review after push.
 
 ## Now — 2026-11-28 10:07 ET
 
@@ -234,7 +239,7 @@ Muse deploys to a Vercel/host PREVIEW (no production) → all Phase 4 checks pas
 
 ## QA FIX 2026-11-28 — Big Chief bot test (cherry-gap-bot)
 
-**Status:** PR open, awaiting Codex review · 2026-11-28 10:17 ET. UI-fix [PR #4](https://github.com/0xSneaks/antigravity/pull/4) (`cursor/fix-cherry-ui-states-6844` @ `00b4ba0`, base `grok/antigravity-v1`) is OPEN. No merge/deploy without Sneaks's yes (same as PR #3). This update is docs only; no app-code, deploy, spend, or secret change.
+**Status:** PR #4 open, awaiting Codex re-review after header icon swap push; snapshot-fix [PR #5](https://github.com/0xSneaks/antigravity/pull/5) (`cursor/fix-empty-snapshots-e91b` @ `8fefc38`, base `grok/antigravity-v1`) open, awaiting Codex review · 2026-11-28 10:45 ET. Deploy order: PR #3 → PR #4 → PR #5, each only after Codex SHIP. No merge/deploy without Sneaks's yes. This update is docs only; no app-code, deploy, spend, or secret change.
 **Repo:** [0xSneaks/antigravity](https://github.com/0xSneaks/antigravity). PR #1 on `grok/antigravity-v1`. Draft [PR #2](https://github.com/0xSneaks/antigravity/pull/2) on `codex/antigravity-live-feed` @ `2f99455`.
 **Listing:** https://chat.cherry.fun/g/gtgKg5zYw8UJWyduff3L (46 members at test time).
 
