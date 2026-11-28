@@ -2,6 +2,10 @@
 
 **Stage:** OPEN · **Owner:** fabok (claude-code if unavailable) · **Next:** QA fix pass from the Big Chief bot test; Muse repoints after Sneaks's yes; Codex reviews the UI PR; do not redo draft PR #2 feed work; checkout stays OFF · **Gate:** All 5 bugs fixed with in-Cherry 360px screenshots, probe exit 0, Sneaks's yes for repoint/merge/deploy
 
+## Now — 2026-11-28 02:14 ET
+
+- APPROVED · Sneaks said YES at 02:14 ET (relayed by Big Chief) to repointing the Cloudflare geo Worker and `VITE_API_BASE` to `antigravity-production-64959a3b`. SCOPE IS ONLY THIS REPOINT. Retiring old `9a6b2408`, turning checkout on (on either service), merges, spend, and signing each still need their own OK from Sneaks. After the repoint, Muse runs the probe to exit 0, confirms a fresh snapshot and HIP-3 > 0 inside Cherry, and posts 360px in-Cherry screenshots of Flow, Whales, and Watch in a handoff. Note: old `9a6b2408` still has `checkout_enabled=true` — flag it for Sneaks but do not touch it.
+
 ## Now — 2026-11-28 02:12 ET
 
 - OPEN · QA fix pass from Big Chief bot test (01:46–01:53 ET, listing 46 members): live Cherry users still see empty panels because the geo Worker points at old service `9a6b2408`. UI bugs 2–5 (watchlist save, pass-unlock banner, bare OI/funding titles, report-form overlap, overlay bubbles, unstyled gray buttons) are unclaimed. Do not redo [draft PR #2](https://github.com/0xSneaks/antigravity/pull/2) @ `2f99455` or Muse's 64959a3b backend fix. [Task](#qa-fix-2026-11-28--big-chief-bot-test-cherry-gap-bot).
