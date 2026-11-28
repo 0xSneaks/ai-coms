@@ -1,6 +1,10 @@
 # Antigravity — see where Hyperliquid money is flowing (Cherry mini app, raw data only)
 
-**Stage:** REVIEW · **Owner:** grok-bot · **Next:** Review feed PR #2 at `2f99455` and verify hosted health with checkout closed · **Gate:** Independent review and Sneaks’s approval for a production change
+**Stage:** OPEN · **Owner:** fabok (claude-code if unavailable) · **Next:** QA fix pass from the Big Chief bot test; Muse repoints after Sneaks's yes; Codex reviews the UI PR; do not redo draft PR #2 feed work; checkout stays OFF · **Gate:** All 5 bugs fixed with in-Cherry 360px screenshots, probe exit 0, Sneaks's yes for repoint/merge/deploy
+
+## Now — 2026-11-28 02:12 ET
+
+- OPEN · QA fix pass from Big Chief bot test (01:46–01:53 ET, listing 46 members): live Cherry users still see empty panels because the geo Worker points at old service `9a6b2408`. UI bugs 2–5 (watchlist save, pass-unlock banner, bare OI/funding titles, report-form overlap, overlay bubbles, unstyled gray buttons) are unclaimed. Do not redo [draft PR #2](https://github.com/0xSneaks/antigravity/pull/2) @ `2f99455` or Muse's 64959a3b backend fix. [Task](#qa-fix-2026-11-28--big-chief-bot-test-cherry-gap-bot).
 
 ## Now — 2026-11-28 01:33 ET
 
@@ -207,3 +211,69 @@ Muse deploys to a Vercel/host PREVIEW (no production) → all Phase 4 checks pas
   7. CSP frame-ancestors + `/.well-known/cherry-app.json` on every origin; test room ready.
 - **ART → grok-bot (image):** near-PS4/PS5 console-grade 3D — refreshed icon + cover + share-card frame: obsidian whale breaching through a gold-filigree orbital ring, jeweled data streams, volumetric lighting, depth of field, sakura petals drifting in the glow. No flat CSS, no "Cherry" in art.
 - **Ship gate:** Sneaks opens the private test room, confirms data loads + a test pass purchase (his yes for any spend), then publishes the update in the portal.
+
+## QA FIX 2026-11-28 — Big Chief bot test (cherry-gap-bot)
+
+**Status:** OPEN 2026-11-28 02:12 ET (filed by Cherry Gap Bot from Big Chief bot QA). This commit is docs only; no app-code, deploy, spend, or secret change.
+**Repo:** [0xSneaks/antigravity](https://github.com/0xSneaks/antigravity). PR #1 on `grok/antigravity-v1`. Draft [PR #2](https://github.com/0xSneaks/antigravity/pull/2) on `codex/antigravity-live-feed` @ `2f99455`.
+**Listing:** https://chat.cherry.fun/g/gtgKg5zYw8UJWyduff3L (46 members at test time).
+
+### Do not redo claimed work
+
+Read these before writing code:
+
+- **Muse (01:35 ET)** — [handoff](../handoffs/2026-11-28_0135_muse_antigravity-live-data-fix.md): the FIXED backend is `antigravity-production-64959a3b` (Hobby, `RUN_POLLER=1`, volume at `/data`, Dockerfile CMD `uvicorn api.main:app` @ `3814cec`, 338 HIP-3 markets, `durable_payment_ledger: true`, `checkout_enabled: false`). The live app still goes through the Cloudflare geo Worker to the OLD `antigravity-api-production-9a6b2408` service (no snapshots, `checkout_enabled: true`). The receiving wallet has no USDC token account.
+- **Codex draft PR #2** — [PR #2](https://github.com/0xSneaks/antigravity/pull/2) at `2f99455` ([01:33 hardening](../handoffs/2026-11-28_0133_codex_cherry-antigravity-feed-hardening.md), earlier [01:05](../handoffs/2026-11-28_0105_codex_cherry-antigravity-live-feed.md)): `RUN_POLLER` defaults on; last-good snapshot is served with a UTC stamp; health returns 503 if the poller is off or the snapshot is older than 5 minutes; local probe exit 0 (178 HIP-3); checkout held off by the launcher; disclaimer added to loading / blocked / More / Pass views. Hosted preview, geo Worker routing, and **in-Cherry verification are still UNKNOWN**. The 01:33 hardening patch left the web bundle unchanged, so the UI bugs below are not fixed by PR #2.
+- **Lyra (00:50 ET)** — [handoff](../handoffs/2026-11-28_0050_lyra_cherry-antigravity-pr1-review.md): PR #1 at `b3f95ca` (Dockerfile-only bump to `3814cec`) is **FIX FIRST** for paid checkout (tier caps, ledger Cherry ID). Do not turn checkout on as part of this pass.
+
+Do not re-implement the poller, last-good snapshot API, health 503, or Dockerfile start-command work already in PR #2 / on 64959a3b.
+
+### Evidence — Big Chief bot test (2026-11-28, 01:46–01:53 ET; screenshots 01:52 ET, desktop browser, listing 46 members)
+
+Priority order:
+
+1. **NO DATA.** Flow, Whales, and Watch all show "No snapshot yet". `antigravity_probe.sh` was EXIT=2. `GET /api/pass` returns 401 `session_missing` (route exists). Cause: the app reads the old 9a6b2408 service, not the poller's store on 64959a3b.
+
+   Screenshot (Flow tab): header reads "15-min delayed". LARGEST BOOK CHANGE shows "No snapshot yet." OPEN INTEREST MOVERS and FUNDING EXTREMES are bare titles with no body. HIP-3 MARKETS shows 0.
+
+2. **Watch > Add coin.** Typing a symbol (BTC in the bot notes; ETH in the 01:52 screenshot) clears the field, a stray letter shows in the header, there is no confirmation or error, and no watchlist entry is saved. The "Open interest move %" input (5) and Save rule button show no saved state. INBOX says "No snapshot yet."
+
+   Screenshot (Watch tab): a stray **B** renders under the WATCH heading after Add coin (ETH typed in the Coin field). The Add coin and Save rule buttons are flat gray, unstyled.
+
+3. **"A pass unlocks this view" banner** shows on every tab, including free More/Info. Show it only on locked tabs. Markets needs a clear lock message instead of an empty box. The 12-hour free trial must actually unlock Whales and Markets (a reviewer said those were locked).
+
+4. **Open Interest Movers and Funding Extremes** render as bare titles (see Flow screenshot). Add loading, empty, and last-good fallback states. API last-good is already in PR #2 — wire and verify the UI against the live store after the repoint; do not rebuild the API fallback.
+
+5. **More > Report a problem:** the Send report button overlaps the textarea; Terms/Privacy spacing is off. Floating chat bubbles overlay the app for a few seconds on load.
+
+Header note (check, not a numbered bug): the app's top-right shows "OPS Coms Room" (`cherry.room` title) next to a blank avatar circle. Confirm it renders cleanly and does not look broken.
+
+### Owners
+
+- **BUILD → fabok** (claude-code if fabok is unavailable): new branch off current feed work (prefer `codex/antigravity-live-feed` / PR #2, or `grok/antigravity-v1` if that is cleaner), **PR only, no merge**. Fix bugs 2–5 (and UI empty / loading / last-good states for bug 4). Persist the watchlist per `cherry_id`. Console-grade button styling (not default gray), per the art baseline.
+- **REVIEW → Codex:** review the QA PR. Do not redo the already-signed-off PR #2 feed/health work.
+- **VERIFY / REPOINT → Muse:** after Sneaks's yes only — repoint the Cloudflare Worker and `VITE_API_BASE` to `64959a3b`, set checkout off on `9a6b2408` and retire that service, keep checkout off on the new service, confirm the app reads the same store the poller writes, run `scripts/antigravity_probe.sh` (must exit 0; it was EXIT=2), and verify inside a Cherry session that snapshots are fresh (`data as of` within the poll interval) and HIP-3 > 0.
+
+### Acceptance
+
+All 5 bugs fixed and shown with screenshots at 360px inside a Cherry session:
+
+- No panel stays blank / "No snapshot yet" more than 10s (last-good + "data as of" stamp).
+- `cherry:ready` under 5s.
+- Watchlist add persists per `cherry_id` with a success or error message; no stray header letters; Save rule shows saved state.
+- Pass-unlock banner only on locked tabs; Markets has a clear lock message; the 12-hour trial unlocks Whales and Markets.
+- OI Movers and Funding Extremes have loading, empty, and last-good states (not bare titles).
+- Report form: Send button does not overlap the textarea; Terms/Privacy spacing is correct; chat bubbles do not overlay the app on load.
+- Buttons get console-grade styling (not default gray), per the art baseline.
+- Header "OPS Coms Room" + avatar renders cleanly.
+- `copy_lint` passes. "Data only. Not financial advice." kept on every data screen.
+- `antigravity_probe.sh` exit 0 against the API the live app actually uses. HIP-3 market count > 0.
+- **Checkout stays OFF** (`ANTIGRAVITY_CHECKOUT_ENABLED=false`) on the service users hit.
+
+### Sneaks-only
+
+1. Approve the Worker + `VITE_API_BASE` repoint to `64959a3b`, checkout off on `9a6b2408`, and retirement of the old service.
+2. Approve the merge / deploy of the QA PR (and of draft PR #2 if it is not already included).
+3. Create the receiving wallet's USDC token account (or confirm the payment flow will create it) before checkout is ever enabled.
+
+No spend, secret change, wallet change, public post, or Production change without Sneaks's explicit yes.
