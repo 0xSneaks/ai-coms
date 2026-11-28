@@ -224,7 +224,8 @@ console.log('credits economy tests: ok');
   for (const a of ASSETS) {
     assert(isAsset(a), `${a} resolves as a pair route`);
     const p = PAIRS[a];
-    assert(p.appName === `${a} Up or Down`, `${a} app name`);
+    assert(p.appName === (a === 'BTC' ? '15Pits' : `${a} Up or Down`), `${a} app name (BTC = 15Pits brand)`);
+    assert(!/cherry/i.test(p.appName), `${a} app name has no "Cherry"`);
     assert(/^[0-9a-f]{64}$/.test(p.pythId), `${a} Pyth feed id is 64 hex chars`);
     assert(p.color.startsWith('#') && p.mockSeed > 0, `${a} has a color and mock seed`);
     assert(APP_IDS[a] === LISTINGS[a].appId, `${a} appId matches listings.json`);

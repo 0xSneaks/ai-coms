@@ -96,3 +96,11 @@ Users are keyed by `cherry_id ?? sub` once launch-token verify exists. Until the
 | Daily grant / soft cap | `src/engine/currency.ts` | 200 / 2,000 |
 
 No `.env` files are committed. Do not add secrets, payment credentials, or a receiving wallet to this tree.
+
+## SOL pay-to-play (branch `grok/up-or-down-sol-paytoplay`, flag OFF)
+
+BTC listing brand: **15Pits** — "15-minute BTC windows on Cherry" — *One window. Fifteen minutes. Stay in the room.* Not financial advice.
+Parimutuel SOL pool per 15-minute window, money path ported from Cherry Royale. Read
+[docs/SOL-STAKES.md](docs/SOL-STAKES.md) and [docs/PAYOUT-SIGNER.md](docs/PAYOUT-SIGNER.md).
+`npm test` (selftest + vitest), `npm run build`, `npm run sol:dev` (fake chain demo), `npm run sol:server`.
+TODO(Sneaks): no "Powered by Kalshi" until a real Kalshi integration/permission is confirmed (prices are Pyth; pool is ours).

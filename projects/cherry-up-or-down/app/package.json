@@ -8,15 +8,26 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --port 4173",
-    "test": "vite-node src/engine/selftest.ts"
+    "test": "vite-node src/engine/selftest.ts && vitest run",
+    "test:sol": "vitest run",
+    "sol:server": "vite-node server/sol/main.ts",
+    "sol:dev": "vite-node server/sol/dev.ts"
   },
   "dependencies": {
-    "@cherrydotfun/miniapp-sdk": "^0.1.24"
+    "@cherrydotfun/miniapp-sdk": "^0.1.24",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.2.17",
+    "@solana/wallet-adapter-base": "^0.9.28",
+    "@solana/web3.js": "^1.99.0",
+    "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
+    "fast-check": "^3.23.2",
     "jose": "^5.0.0",
     "typescript": "^5.6.3",
     "vite": "^6.0.0",
-    "vite-node": "^3.0.0"
+    "vite-node": "^3.0.0",
+    "vitest": "^3.2.7"
   }
 }

@@ -1,0 +1,74 @@
+import { describe, it, expect } from 'vitest';
+import { readSolConfig } from '../../server/sol/config';
+import { checkPrint, readPythServerKey } from '../../server/sol/pyth';
+import { comparePrices, roundAt, roundFromId, phaseOf } from '../../server/sol/rounds';
+import { addr } from '../support/harness';
+
+const base = () => ({
+  UOD_SOL_ENABLED: 'true',
+  UOD_TREASURY_ADDRESS: addr(),
+  CHERRY_APP_ID_BTC: 'real-app-id',
+  PYTH_API_KEY: 'k',
+});
+
+describe('feature flag + config', () => {
+  it('is OFF by default (credits stay the default)', () => {
+    expect(readSolConfig({}).enabled).toBe(false);
+    expect(readSolConfig({ UOD_SOL_ENABLED: '1' }).enabled).toBe(false);
+  });
+  it('parses defaults (devnet, 5% fee, 0.01–1 SOL, refund on tie)', () => {
+    const c = readSolConfig(base());
+    if (!c.enabled) throw new Error('off');
+    expect(c.cluster).toBe('devnet');
+    expect(c.feeBps).toBe(500);
+    expect(c.minBetLamports).toBe(10_000_000n);
+    expect(c.maxBetLamports).toBe(1_000_000_000n);
+    expect(c.tiePolicy).toBe('refund');
+    expect(c.assets).toEqual(['BTC']);
+    expect(c.roundMs).toBe(15 * 60_000); // 15Pits: 15-minute windows
+    expect(c.betMs).toBe(10 * 60_000);
+  });
+  it('rejects unsafe config', () => {
+    expect(() => readSolConfig({ ...base(), UOD_TREASURY_ADDRESS: 'x'.repeat(88) })).toThrow(/PUBLIC key/);
+    expect(() => readSolConfig({ ...base(), CHERRY_APP_ID_BTC: 'TODO_APP_ID_BTC' })).toThrow(/placeholder/);
+    expect(() => readSolConfig({ ...base(), PYTH_API_KEY: '' })).toThrow(/PYTH_API_KEY/);
+    expect(() => readSolConfig({ ...base(), UOD_FEE_BPS: '2500' })).toThrow(/UOD_FEE_BPS/);
+    expect(() => readSolConfig({ ...base(), UOD_MIN_BET_SOL: '2', UOD_MAX_BET_SOL: '1' })).toThrow();
+    expect(() => readSolConfig({ ...base(), SOLANA_CLUSTER: 'mainnet-beta', SOLANA_RPC_URL: 'https://x' })).toThrow(/DATABASE_URL/);
+    expect(() => readSolConfig({ ...base(), UOD_MIN_BET_SOL: '0.0000000001' })).toThrow();
+  });
+  it('Pyth key comes from env only', () => {
+    expect(readPythServerKey({})).toBeUndefined();
+    expect(readPythServerKey({ VITE_PYTH_API_KEY: ' a ' })).toBe('a');
+    expect(readPythServerKey({ PYTH_API_KEY: 'b', VITE_PYTH_API_KEY: 'a' })).toBe('b');
+  });
+});
+
+describe('stale-price breaker', () => {
+  const p = (o: object = {}) => ({ price: 9_000_000_000_000n, conf: 1_000_000n, expo: -8, publishTime: 100, ...o });
+  it('accepts a fresh, tight print', () => expect(checkPrint(p(), 100, 5, 50).ok).toBe(true));
+  it('voids missing / stale / wide / non-positive', () => {
+    expect(checkPrint(null, 100, 5, 50)).toEqual({ ok: false, reason: 'missing' });
+    expect(checkPrint(p({ publishTime: 106 }), 100, 5, 50)).toEqual({ ok: false, reason: 'stale' });
+    expect(checkPrint(p({ conf: 90_000_000_000n }), 100, 5, 50)).toEqual({ ok: false, reason: 'wide_confidence' });
+    expect(checkPrint(p({ price: 0n }), 100, 5, 50)).toEqual({ ok: false, reason: 'non_positive' });
+  });
+});
+
+describe('rounds', () => {
+  it('aligns to the epoch and phases correctly', () => {
+    const r = roundAt('BTC', 1_800_000_000_123, 1_800_000, 1_200_000);
+    expect(r.startMs % 1_800_000).toBe(0);
+    expect(phaseOf(r, r.startMs)).toBe('betting');
+    expect(phaseOf(r, r.lockMs)).toBe('locked');
+    expect(phaseOf(r, r.endMs)).toBe('settling');
+    expect(roundFromId(r.roundId, 1_800_000, 1_200_000)).toEqual(r);
+    expect(roundFromId('BTC:123', 1_800_000, 1_200_000)).toBeNull();
+    expect(roundFromId('BTC:1800000000001', 1_800_000, 1_200_000)).toBeNull();
+  });
+  it('compares prices exactly across exponents', () => {
+    expect(comparePrices({ price: 100n, expo: -2 }, { price: 1000n, expo: -3 })).toBe(0);
+    expect(comparePrices({ price: 101n, expo: -2 }, { price: 1000n, expo: -3 })).toBe(1);
+    expect(comparePrices({ price: 9_999n, expo: -4 }, { price: 1n, expo: 0 })).toBe(-1);
+  });
+});

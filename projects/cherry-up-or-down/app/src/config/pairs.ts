@@ -41,7 +41,7 @@ export const PAIRS: Record<Asset, PairConfig> = {
   BTC: {
     id: 'BTC',
     symbol: 'BTC',
-    appName: 'BTC Up or Down',
+    appName: '15Pits',
     pythId: 'e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43',
     color: '#F5A023',
     colorSoft: 'rgba(245,160,35,0.35)',

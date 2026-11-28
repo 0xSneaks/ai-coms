@@ -1,6 +1,6 @@
 import { startCherryHandshake, getUserKey, openRoomStub, shareResultStub } from './cherry';
 import { ASSETS, PAIRS, isAsset, type Asset } from './config/pairs';
-import { CURRENT_ASSET, HUB_APP_NAME } from './config/apps';
+import { CURRENT_ASSET, CURRENT_LISTING, HUB_APP_NAME, LISTINGS } from './config/apps';
 import {
   PriceEngine,
   GameLedger,
@@ -380,3 +380,28 @@ bind();
 routeFromHash();
 prices.on(() => paint());
 paint();
+
+// Listing brand line (BTC = 15Pits): subtitle + tagline under the title.
+// TODO(Sneaks): do NOT add "Powered by Kalshi" — prices are Pyth and the pool is
+// our own; needs a confirmed Kalshi integration/permission first.
+{
+  const row = LISTINGS[CURRENT_LISTING];
+  if (row?.subtitle || row?.tagline) {
+    const line = document.createElement('p');
+    line.className = 'brand-line';
+    line.innerHTML = `<strong>${row.appName}</strong> · ${row.subtitle ?? ''}${row.tagline ? ` — ${row.tagline}` : ''}`;
+    document.querySelector('#view-market .title-row')?.after(line);
+  }
+}
+
+// SOL pool mode — OFF unless the build sets VITE_SOL_ENABLED=true. Demo
+// (play-credits) stays the default mode and is always available.
+if (import.meta.env.VITE_SOL_ENABLED === 'true') {
+  void import('./sol/panel').then((m) =>
+    m.mountSol({
+      getAsset: () => marketAsset,
+      onMode: () => paint(),
+      toast: (msg) => toast(toastEl, msg),
+    }),
+  );
+}

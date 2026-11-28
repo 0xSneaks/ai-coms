@@ -227,3 +227,46 @@ button:disabled { cursor: default; opacity: 0.4; }
   color: #0b0b0d; box-shadow: 0 4px 10px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.35); }
 .glyph svg { display: block; }
 
+
+/* ---- SOL pool mode (feature-flagged) + 15Pits brand line ---- */
+.brand-line { margin: 2px 0 6px; font-size: 11px; color: var(--muted, #8b8d98); letter-spacing: 0.02em; }
+.brand-line strong { color: #e9eaf0; font-weight: 800; letter-spacing: 0.04em; }
+.mode-switch { display: flex; gap: 4px; padding: 3px; margin: 8px 0 4px; border-radius: 10px; background: rgba(255,255,255,0.05); }
+.mode-switch button { flex: 1; height: 28px; border: 0; border-radius: 8px; background: transparent; color: #a9abb6; font: 700 11px/1 Inter, system-ui, sans-serif; letter-spacing: 0.04em; }
+.mode-switch button.is-on { background: rgba(255,255,255,0.12); color: #fff; }
+.sol-panel { margin-top: 6px; }
+.sol-round { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: center; }
+.ring { width: 44px; height: 44px; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 4; }
+.ring-bg { stroke: rgba(255,255,255,0.08); }
+.ring-fg { stroke: var(--up); stroke-linecap: round; transition: stroke-dashoffset 0.9s linear; }
+.sol-phase { font-size: 10px; color: #a9abb6; letter-spacing: 0.06em; text-transform: uppercase; }
+.sol-clock { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.sol-beat { text-align: right; }
+.sol-k { font-size: 10px; color: #a9abb6; text-transform: uppercase; letter-spacing: 0.06em; }
+.sol-v { font-size: 14px; font-weight: 700; }
+.pool-bar { display: flex; height: 8px; border-radius: 999px; overflow: hidden; margin: 10px 0 4px; background: rgba(255,255,255,0.06); }
+.pool-up { background: var(--up); } .pool-down { background: var(--down); }
+.pool-up, .pool-down { transition: flex 0.6s ease; min-width: 2px; }
+.pool-legend { display: flex; justify-content: space-between; font-size: 11px; color: #a9abb6; }
+.pool-legend .up { color: var(--up); } .pool-legend .down { color: var(--down); }
+.sol-mine { margin: 6px 0; font-size: 12px; color: #d6d7de; }
+.sol-mine .up { color: var(--up); } .sol-mine .down { color: var(--down); }
+.sol-hist { margin: 8px 0; font-size: 11px; color: #c9cad3; }
+.sol-hist summary { cursor: pointer; color: #a9abb6; }
+.sol-hist ul { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 4px; }
+.sol-hist .up { color: var(--up); } .sol-hist .down { color: var(--down); }
+.sol-hist a { color: #9ec5ff; }
+.proof { padding: 8px; border-radius: 8px; background: rgba(255,255,255,0.04); display: grid; gap: 3px; margin-top: 6px; }
+.muted { color: #8b8d98; }
+.sol-sheet { position: fixed; inset: 0; z-index: 8; display: flex; align-items: flex-end; background: rgba(0,0,0,0.55); }
+.sheet-card { width: 100%; padding: 16px; border-radius: 16px 16px 0 0; background: #121218; border-top: 1px solid rgba(255,255,255,0.08); font-size: 12px; }
+.sheet-card h3 { margin: 0 0 8px; font-size: 16px; }
+.sheet-card dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 0 0 8px; }
+.sheet-card dt { color: #8b8d98; } .sheet-card dd { margin: 0; text-align: right; font-weight: 600; }
+.sheet-card .age { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+.sheet-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
+.sheet-actions .ghost { height: 40px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.12); background: transparent; color: #d6d7de; font-weight: 700; }
+
+.sol-mode .price-row .price-block:first-child, .sol-mode .target-tag, .sol-mode .chance-row, .sol-mode .also-rail-wrap, .sol-mode .activity { display: none; }
+.sol-mode .price-row { grid-template-columns: 1fr; }

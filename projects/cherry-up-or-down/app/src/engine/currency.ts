@@ -1,10 +1,13 @@
 /**
  * Stake currency is abstracted so the rest of the engine never assumes a
- * particular unit. The only implementation is play-credits.
+ * particular unit. Play-credits (this file) are the default "Demo" mode:
+ * never sold, never cashed out.
  *
- * v1 ships on play-credits. SOL stakes are parked for v2 — do not add a
- * SOL (or any on-chain) deposit, escrow, payout, or stake flow, not even
- * a stub that moves funds. Credits are never sold and never cashed out.
+ * The SOL implementation is the server-side parimutuel pool in
+ * server/sol/* with its client panel in src/sol/* — behind
+ * VITE_SOL_ENABLED / UOD_SOL_ENABLED (default OFF). It is async and
+ * server-authoritative, so it does not implement this synchronous
+ * local interface. See docs/SOL-STAKES.md.
  */
 
 import { localKV, type KV } from './store';

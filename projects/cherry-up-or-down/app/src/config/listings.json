@@ -1,1 +1,71 @@
-{"_note":"Single source of truth for the 10 Cherry listings. appId and origin are TODO placeholders until Sneaks creates each listing in the portal (see PORTAL-CHECKLIST.md). NEVER invent a real appId or a live domain here — a placeholder is a build-time signal that the listing is not registered yet.","listings":[{"appId":"TODO_APP_ID_HUB","appName":"Up or Down","id":"hub","origin":"TODO_ORIGIN_HUB"},{"appId":"TODO_APP_ID_BTC","appName":"BTC Up or Down","id":"BTC","origin":"TODO_ORIGIN_BTC"},{"appId":"TODO_APP_ID_ETH","appName":"ETH Up or Down","id":"ETH","origin":"TODO_ORIGIN_ETH"},{"appId":"TODO_APP_ID_SOL","appName":"SOL Up or Down","id":"SOL","origin":"TODO_ORIGIN_SOL"},{"appId":"TODO_APP_ID_ZEC","appName":"ZEC Up or Down","id":"ZEC","origin":"TODO_ORIGIN_ZEC"},{"appId":"TODO_APP_ID_XRP","appName":"XRP Up or Down","id":"XRP","origin":"TODO_ORIGIN_XRP"},{"appId":"TODO_APP_ID_NEAR","appName":"NEAR Up or Down","id":"NEAR","origin":"TODO_ORIGIN_NEAR"},{"appId":"TODO_APP_ID_HYPE","appName":"HYPE Up or Down","id":"HYPE","origin":"TODO_ORIGIN_HYPE"},{"appId":"TODO_APP_ID_DOGE","appName":"DOGE Up or Down","id":"DOGE","origin":"TODO_ORIGIN_DOGE"},{"appId":"TODO_APP_ID_BNB","appName":"BNB Up or Down","id":"BNB","origin":"TODO_ORIGIN_BNB"}]}
+{
+  "_note": "Single source of truth for the 10 Cherry listings. appId and origin are TODO placeholders until Sneaks creates each listing in the portal (see PORTAL-CHECKLIST.md). NEVER invent a real appId or a live domain here \u2014 a placeholder is a build-time signal that the listing is not registered yet.",
+  "listings": [
+    {
+      "appId": "TODO_APP_ID_HUB",
+      "appName": "Up or Down",
+      "id": "hub",
+      "origin": "TODO_ORIGIN_HUB"
+    },
+    {
+      "appId": "TODO_APP_ID_BTC",
+      "appName": "15Pits",
+      "id": "BTC",
+      "origin": "TODO_ORIGIN_BTC",
+      "codename": "fifteen-pits",
+      "subtitle": "15-minute BTC windows on Cherry",
+      "tagline": "One window. Fifteen minutes. Stay in the room.",
+      "disclosure": "Not financial advice.",
+      "_todo_kalshi": "Do NOT add \"Powered by Kalshi\": this app prices from Pyth and settles its own pool. Needs Sneaks to confirm a real Kalshi integration/permission first."
+    },
+    {
+      "appId": "TODO_APP_ID_ETH",
+      "appName": "ETH Up or Down",
+      "id": "ETH",
+      "origin": "TODO_ORIGIN_ETH"
+    },
+    {
+      "appId": "TODO_APP_ID_SOL",
+      "appName": "SOL Up or Down",
+      "id": "SOL",
+      "origin": "TODO_ORIGIN_SOL"
+    },
+    {
+      "appId": "TODO_APP_ID_ZEC",
+      "appName": "ZEC Up or Down",
+      "id": "ZEC",
+      "origin": "TODO_ORIGIN_ZEC"
+    },
+    {
+      "appId": "TODO_APP_ID_XRP",
+      "appName": "XRP Up or Down",
+      "id": "XRP",
+      "origin": "TODO_ORIGIN_XRP"
+    },
+    {
+      "appId": "TODO_APP_ID_NEAR",
+      "appName": "NEAR Up or Down",
+      "id": "NEAR",
+      "origin": "TODO_ORIGIN_NEAR"
+    },
+    {
+      "appId": "TODO_APP_ID_HYPE",
+      "appName": "HYPE Up or Down",
+      "id": "HYPE",
+      "origin": "TODO_ORIGIN_HYPE"
+    },
+    {
+      "appId": "TODO_APP_ID_DOGE",
+      "appName": "DOGE Up or Down",
+      "id": "DOGE",
+      "origin": "TODO_ORIGIN_DOGE"
+    },
+    {
+      "appId": "TODO_APP_ID_BNB",
+      "appName": "BNB Up or Down",
+      "id": "BNB",
+      "origin": "TODO_ORIGIN_BNB"
+    }
+  ],
+  "_pairs_source": "Pair set verified 2026-11-28 03:21 ET against Kalshi public API GET /trade-api/v2/series?category=Crypto (frequency=fifteen_min) + /markets?status=open: BTC, ETH, SOL, XRP, DOGE, BNB, HYPE, ZEC, NEAR have open 15-min up/down markets. KXADA15M, KXBCH15M, KXTON15M series exist but had no open markets (dormant) \u2014 not listed."
+}

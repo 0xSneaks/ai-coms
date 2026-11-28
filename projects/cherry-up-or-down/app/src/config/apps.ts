@@ -19,6 +19,11 @@ export type ListingConfig = {
   appId: string;
   /** Listing origin, or a TODO_ORIGIN_* placeholder while unhosted. */
   origin: string;
+  /** Optional listing branding (BTC = 15Pits). */
+  codename?: string;
+  subtitle?: string;
+  tagline?: string;
+  disclosure?: string;
 };
 
 type ListingsFile = {

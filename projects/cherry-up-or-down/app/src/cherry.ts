@@ -34,6 +34,25 @@ export function getCherry(): CherryMiniApp | null {
   return app;
 }
 
+/** The raw launch token (sent to OUR server as a Bearer token; verified there, never trusted here). */
+export function getLaunchToken(): string | null {
+  try {
+    return app?.launchToken || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Ask the Cherry wallet to sign and send a SERVER-BUILT transaction (base64),
+ * with a label naming what it does. Same call Cherry Royale uses for credit
+ * purchases. Returns the signature; throws the SDK's typed errors.
+ */
+export async function signAndSendServerTx(txBase64: string, label: string): Promise<string> {
+  if (!app) throw new Error('Open this inside Cherry to stake SOL.');
+  return app.wallet.signAndSendTransaction(txBase64, { label });
+}
+
 /** Live chat → navigate.openRoom. Standalone is a no-op stub (no room host). */
 export async function openRoomStub(): Promise<'opened' | 'standalone'> {
   if (!app) return 'standalone';

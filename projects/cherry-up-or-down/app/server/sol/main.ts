@@ -1,0 +1,60 @@
+/**
+ * SOL stake server + settlement worker. Start: `npm run sol:server`.
+ * With UOD_SOL_ENABLED unset this serves only 404s for /api/sol/* (credits mode).
+ * Holds no private key and sends no transaction; payouts are executed by the
+ * separate signer service against /internal/sol/* (docs/PAYOUT-SIGNER.md).
+ */
+import { createServer } from 'node:http';
+import { readSolConfig } from './config';
+import { openPg } from './db';
+import { HermesPriceSource } from './pyth';
+import { HttpSolanaRpc } from './solana';
+import { SolGame } from './service';
+import { createHandler } from './http';
+
+async function main(): Promise<void> {
+  const cfg = readSolConfig(process.env);
+  let game: SolGame | null = null;
+  if (cfg.enabled) {
+    if (!cfg.databaseUrl) throw new Error('DATABASE_URL is required to run the SOL server');
+    const db = await openPg(cfg.databaseUrl);
+    game = new SolGame(db, cfg, {
+      rpc: new HttpSolanaRpc(cfg.rpcUrl),
+      prices: new HermesPriceSource(cfg.pythApiKey),
+      now: Date.now,
+    });
+    const tick = async () => {
+      try {
+        await game!.sweepIntents();
+        const settled = await game!.settleDue();
+        if (settled.length) console.log('[uod-sol] settled', settled.join(', '));
+      } catch (e) {
+        console.error('[uod-sol] worker error', e instanceof Error ? e.message : e);
+      }
+    };
+    setInterval(tick, 15_000);
+    void tick();
+    console.log(`[uod-sol] SOL stakes ON (${cfg.cluster}) assets=${cfg.assets.join(',')} treasury=${cfg.treasury}`);
+  } else {
+    console.log(`[uod-sol] SOL stakes OFF: ${cfg.reason}`);
+  }
+  const handle = createHandler({
+    game,
+    signerToken: process.env.UOD_SIGNER_TOKEN,
+    allowedOrigins: (process.env.UOD_ALLOWED_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
+  });
+  const port = Number(process.env.PORT ?? 8787);
+  createServer((req, res) => {
+    void handle(req, res).then((handled) => {
+      if (!handled) {
+        res.writeHead(404, { 'content-type': 'application/json' });
+        res.end('{"error":"not_found"}');
+      }
+    });
+  }).listen(port, () => console.log(`[uod-sol] listening on :${port}`));
+}
+
+void main().catch((e) => {
+  console.error(e instanceof Error ? e.message : e);
+  process.exit(1);
+});
