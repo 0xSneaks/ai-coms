@@ -1,21 +1,44 @@
 /**
- * Server-side Pyth Hermes reads for settlement. The API key comes from the
- * host environment only (PYTH_API_KEY, or VITE_PYTH_API_KEY as a fallback
- * so one secret can serve both); it is never committed and never logged.
+ * Price sources for settlement, behind one interface. The DEFAULT source is
+ * Coinbase Exchange (see coinbase.ts): keyless, sampled continuously and
+ * stored server-side. Hermes (Pyth) remains available behind
+ * UOD_PRICE_SOURCE=hermes; its API key comes from the host environment only
+ * (PYTH_API_KEY, or VITE_PYTH_API_KEY as a fallback so one secret can serve
+ * both); it is never committed and never logged.
  *
- * Stale-price breaker: a print is usable only if its publish_time is within
- * `maxStaleSec` of the target instant AND conf/|price| ≤ maxConfBps. Any
- * failure → the caller VOIDS the round and refunds everyone. We never invent
- * or interpolate a price.
+ * Stale-price breaker: a print is usable only if its publish time is within
+ * `maxStaleSec` of the target instant AND it passes its sanity gate —
+ * conf/|price| ≤ maxConfBps for Hermes prints, bid/ask spread ≤
+ * maxSpreadBps for sampled (Coinbase) prints. Any failure → the caller
+ * VOIDS the round and refunds everyone. We never invent or interpolate a
+ * price.
  */
-export type PythPrint = { price: bigint; conf: bigint; expo: number; publishTime: number };
+export type PythPrint = {
+  price: bigint;
+  conf: bigint;
+  expo: number;
+  publishTime: number;
+  /** Sampled prints only: bid/ask spread of the source ticker, in bps. */
+  spreadBps?: number;
+  /** Sampled prints only: the source trade that proved this price. */
+  tradeId?: string;
+  /** Sampled prints only: when the server sampled the print (epoch ms). */
+  sampledAtMs?: number;
+};
 export type PriceCheck = { ok: true; print: PythPrint } | { ok: false; reason: string };
 
 export interface PriceSource {
-  /** First print at or after `unixSec` for the feed (Hermes /v2/updates/price/{t}). */
+  /** The feed identifier this source uses for an asset (Pyth id or Coinbase product). */
+  feedFor(asset: Asset): string;
+  /** First print at or after `unixSec` for the feed. */
   priceAt(feedId: string, unixSec: number): Promise<PythPrint | null>;
   latest(feedIds: string[]): Promise<Record<string, PythPrint>>;
+  /** Optional background sampler lifecycle (sampled sources only). */
+  start?(products: string[]): void;
+  stop?(): void;
 }
+
+import { PAIRS, type Asset } from '../../src/config/pairs';
 
 type FetchFn = (url: string, init: RequestInit) => Promise<Response>;
 const HERMES = 'https://hermes.pyth.network';
@@ -38,6 +61,10 @@ export class HermesPriceSource implements PriceSource {
     private readonly base = HERMES,
   ) {
     if (!apiKey || !apiKey.trim()) throw new Error('PYTH_API_KEY is required for SOL stakes (Hermes requires a key)');
+  }
+
+  feedFor(asset: Asset): string {
+    return PAIRS[asset].pythId;
   }
 
   private async get(path: string): Promise<{ parsed?: Array<{ id: string; price: { price: string; conf: string; expo: number; publish_time: number } }> }> {
@@ -67,16 +94,28 @@ export class HermesPriceSource implements PriceSource {
   }
 }
 
-export function checkPrint(
-  print: PythPrint | null,
-  targetSec: number,
-  maxStaleSec: number,
-  maxConfBps: number,
-): PriceCheck {
+export type PriceGates = {
+  maxStaleSec: number;
+  /** Hermes prints: max conf/|price| in bps. */
+  maxConfBps: number;
+  /** Sampled (Coinbase) prints: max bid/ask spread in bps. */
+  maxSpreadBps: number;
+};
+
+export function checkPrint(print: PythPrint | null, targetSec: number, gates: PriceGates): PriceCheck {
   if (!print) return { ok: false, reason: 'missing' };
   if (print.price <= 0n) return { ok: false, reason: 'non_positive' };
-  if (Math.abs(print.publishTime - targetSec) > maxStaleSec) return { ok: false, reason: 'stale' };
-  if (print.conf * 10_000n > print.price * BigInt(maxConfBps)) return { ok: false, reason: 'wide_confidence' };
+  if (Math.abs(print.publishTime - targetSec) > gates.maxStaleSec) return { ok: false, reason: 'stale' };
+  if (print.spreadBps !== undefined) {
+    // Sampled print: the sanity gate is the ticker's bid/ask spread, and the
+    // sample must have been taken promptly after the trade (no stale cache).
+    if (print.sampledAtMs !== undefined && print.sampledAtMs - print.publishTime * 1000 > gates.maxStaleSec * 1000) {
+      return { ok: false, reason: 'stale' };
+    }
+    if (print.spreadBps > gates.maxSpreadBps) return { ok: false, reason: 'wide_spread' };
+  } else if (print.conf * 10_000n > print.price * BigInt(gates.maxConfBps)) {
+    return { ok: false, reason: 'wide_confidence' };
+  }
   return { ok: true, print };
 }
 

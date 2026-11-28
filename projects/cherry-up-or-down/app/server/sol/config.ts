@@ -1,8 +1,9 @@
 /**
  * SOL stake configuration — read from the HOST environment only. Nothing in
- * here is a secret except PYTH_API_KEY and DATABASE_URL, and neither is ever
- * committed. The treasury is a PUBLIC address placeholder; its private key
- * lives only with the separate payout signer (see docs/PAYOUT-SIGNER.md).
+ * here is a secret except DATABASE_URL (and PYTH_API_KEY on the legacy
+ * Hermes source), and none is ever committed. The treasury is a PUBLIC
+ * address placeholder; its private key lives only with the separate payout
+ * signer (see docs/PAYOUT-SIGNER.md).
  *
  * Feature flag: UOD_SOL_ENABLED must be exactly "true" or every SOL route
  * answers 404 and the app stays on play-credits (the default).
@@ -21,7 +22,9 @@ export type SolConfig = {
   treasury: string;
   appIds: Partial<Record<ListingId, string>>;
   assets: Asset[];
-  pythApiKey: string;
+  /** Settlement price source: Coinbase (default, keyless, sampled) or legacy Hermes. */
+  priceSource: 'coinbase' | 'hermes';
+  pythApiKey: string | null;
   databaseUrl: string | null;
   feeBps: number;
   tiePolicy: 'refund' | 'house';
@@ -37,6 +40,10 @@ export type SolConfig = {
   lockGuardSec: number;
   priceMaxStaleSec: number;
   priceMaxConfBps: number;
+  /** Coinbase prints: max bid/ask spread (bps) for a print to settle a round. */
+  priceMaxSpreadBps: number;
+  /** Coinbase sampler poll interval (ms). */
+  priceSampleMs: number;
   settleGraceSec: number;
 };
 
@@ -93,8 +100,10 @@ export function readSolConfig(env: Record<string, string | undefined>): SolConfi
   const assets = assetList.filter((a): a is Asset => (ASSETS as readonly string[]).includes(a));
   if (assets.length !== assetList.length || assets.length === 0) problems.push('UOD_SOL_ASSETS must be a comma list of known pairs');
 
-  const pythApiKey = readPythServerKey(env) ?? '';
-  if (!pythApiKey) problems.push('PYTH_API_KEY is required (settlement never runs on a mock feed)');
+  const priceSource = (s('UOD_PRICE_SOURCE') ?? 'coinbase') as SolConfig['priceSource'];
+  if (priceSource !== 'coinbase' && priceSource !== 'hermes') problems.push('UOD_PRICE_SOURCE must be coinbase or hermes');
+  const pythApiKey = readPythServerKey(env) ?? null;
+  if (priceSource === 'hermes' && !pythApiKey) problems.push('PYTH_API_KEY is required when UOD_PRICE_SOURCE=hermes');
   const databaseUrl = s('DATABASE_URL') ?? null;
   if (cluster === 'mainnet-beta' && !databaseUrl) problems.push('DATABASE_URL is required on mainnet');
 
@@ -113,6 +122,7 @@ export function readSolConfig(env: Record<string, string | undefined>): SolConfi
     treasury,
     appIds,
     assets,
+    priceSource,
     pythApiKey,
     databaseUrl,
     feeBps: int('UOD_FEE_BPS', 500, 0, 2_000),
@@ -129,6 +139,8 @@ export function readSolConfig(env: Record<string, string | undefined>): SolConfi
     lockGuardSec: int('UOD_LOCK_GUARD_SEC', 15, 5, 120),
     priceMaxStaleSec: int('UOD_PRICE_MAX_STALE_SEC', 5, 1, 60),
     priceMaxConfBps: int('UOD_PRICE_MAX_CONF_BPS', 50, 1, 1_000),
+    priceMaxSpreadBps: int('UOD_PRICE_MAX_SPREAD_BPS', 50, 1, 1_000),
+    priceSampleMs: int('UOD_PRICE_SAMPLE_MS', 1_000, 100, 60_000),
     settleGraceSec: int('UOD_SETTLE_GRACE_SEC', 60, 10, 900),
   };
   if (cfg.lockGuardSec * 1000 >= cfg.betMs) problems.push('UOD_LOCK_GUARD_SEC must be shorter than the betting window');

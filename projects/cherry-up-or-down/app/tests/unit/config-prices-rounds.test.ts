@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readSolConfig } from '../../server/sol/config';
-import { checkPrint, readPythServerKey } from '../../server/sol/pyth';
+import { checkPrint, readPythServerKey, type PriceGates } from '../../server/sol/pyth';
 import { comparePrices, roundAt, roundFromId, phaseOf } from '../../server/sol/rounds';
 import { addr } from '../support/harness';
 
@@ -8,7 +8,6 @@ const base = () => ({
   UOD_SOL_ENABLED: 'true',
   UOD_TREASURY_ADDRESS: addr(),
   CHERRY_APP_ID_BTC: 'real-app-id',
-  PYTH_API_KEY: 'k',
 });
 
 describe('feature flag + config', () => {
@@ -28,10 +27,24 @@ describe('feature flag + config', () => {
     expect(c.roundMs).toBe(15 * 60_000); // 15Pits: 15-minute windows
     expect(c.betMs).toBe(10 * 60_000);
   });
+  it('defaults to the keyless Coinbase source; PYTH_API_KEY only gates Hermes', () => {
+    const c = readSolConfig(base());
+    if (!c.enabled) throw new Error('off');
+    expect(c.priceSource).toBe('coinbase');
+    expect(c.pythApiKey).toBeNull();
+    expect(c.priceMaxSpreadBps).toBe(50);
+    expect(c.priceSampleMs).toBe(1_000);
+    expect(() => readSolConfig({ ...base(), UOD_PRICE_SOURCE: 'hermes' })).toThrow(/PYTH_API_KEY/);
+    const h = readSolConfig({ ...base(), UOD_PRICE_SOURCE: 'hermes', PYTH_API_KEY: 'k' });
+    if (!h.enabled) throw new Error('off');
+    expect(h.priceSource).toBe('hermes');
+    expect(h.pythApiKey).toBe('k');
+    expect(() => readSolConfig({ ...base(), UOD_PRICE_SOURCE: 'kraken' })).toThrow(/UOD_PRICE_SOURCE/);
+    expect(() => readSolConfig({ ...base(), UOD_PRICE_MAX_SPREAD_BPS: '0' })).toThrow(/UOD_PRICE_MAX_SPREAD_BPS/);
+  });
   it('rejects unsafe config', () => {
     expect(() => readSolConfig({ ...base(), UOD_TREASURY_ADDRESS: 'x'.repeat(88) })).toThrow(/PUBLIC key/);
     expect(() => readSolConfig({ ...base(), CHERRY_APP_ID_BTC: 'TODO_APP_ID_BTC' })).toThrow(/placeholder/);
-    expect(() => readSolConfig({ ...base(), PYTH_API_KEY: '' })).toThrow(/PYTH_API_KEY/);
     expect(() => readSolConfig({ ...base(), UOD_FEE_BPS: '2500' })).toThrow(/UOD_FEE_BPS/);
     expect(() => readSolConfig({ ...base(), UOD_MIN_BET_SOL: '2', UOD_MAX_BET_SOL: '1' })).toThrow();
     expect(() => readSolConfig({ ...base(), SOLANA_CLUSTER: 'mainnet-beta', SOLANA_RPC_URL: 'https://x' })).toThrow(/DATABASE_URL/);
@@ -53,13 +66,23 @@ describe('feature flag + config', () => {
 });
 
 describe('stale-price breaker', () => {
+  const gates: PriceGates = { maxStaleSec: 5, maxConfBps: 50, maxSpreadBps: 50 };
   const p = (o: object = {}) => ({ price: 9_000_000_000_000n, conf: 1_000_000n, expo: -8, publishTime: 100, ...o });
-  it('accepts a fresh, tight print', () => expect(checkPrint(p(), 100, 5, 50).ok).toBe(true));
+  it('accepts a fresh, tight print', () => expect(checkPrint(p(), 100, gates).ok).toBe(true));
   it('voids missing / stale / wide / non-positive', () => {
-    expect(checkPrint(null, 100, 5, 50)).toEqual({ ok: false, reason: 'missing' });
-    expect(checkPrint(p({ publishTime: 106 }), 100, 5, 50)).toEqual({ ok: false, reason: 'stale' });
-    expect(checkPrint(p({ conf: 90_000_000_000n }), 100, 5, 50)).toEqual({ ok: false, reason: 'wide_confidence' });
-    expect(checkPrint(p({ price: 0n }), 100, 5, 50)).toEqual({ ok: false, reason: 'non_positive' });
+    expect(checkPrint(null, 100, gates)).toEqual({ ok: false, reason: 'missing' });
+    expect(checkPrint(p({ publishTime: 106 }), 100, gates)).toEqual({ ok: false, reason: 'stale' });
+    expect(checkPrint(p({ conf: 90_000_000_000n }), 100, gates)).toEqual({ ok: false, reason: 'wide_confidence' });
+    expect(checkPrint(p({ price: 0n }), 100, gates)).toEqual({ ok: false, reason: 'non_positive' });
+  });
+  it('sampled (Coinbase) prints are gated on bid/ask spread, not conf', () => {
+    const cb = (o: object = {}) => p({ conf: 0n, spreadBps: 3, tradeId: '1', sampledAtMs: 100_400, ...o });
+    expect(checkPrint(cb(), 100, gates).ok).toBe(true);
+    expect(checkPrint(cb({ spreadBps: 51 }), 100, gates)).toEqual({ ok: false, reason: 'wide_spread' });
+    // A huge conf value is ignored for sampled prints — spread is the gate.
+    expect(checkPrint(cb({ conf: 90_000_000_000n }), 100, gates).ok).toBe(true);
+    // A sample taken long after its trade is stale even if the trade time fits.
+    expect(checkPrint(cb({ sampledAtMs: 106_000 }), 100, gates)).toEqual({ ok: false, reason: 'stale' });
   });
 });
 

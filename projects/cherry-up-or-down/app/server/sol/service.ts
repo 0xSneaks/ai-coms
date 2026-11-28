@@ -1,6 +1,8 @@
 /**
  * SOL stake service: intent → server-built transfer → Cherry wallet signs →
- * on-chain verification → pool entry → Pyth settlement → payout/refund jobs.
+ * on-chain verification → pool entry → price settlement → payout/refund jobs.
+ * Settlement prices come from the configured PriceSource — Coinbase
+ * Exchange by default (sampled + stored server-side, see coinbase.ts).
  *
  * The deposit half is Cherry Royale's purchase rail (createPurchaseIntent /
  * confirmPurchase) adapted from "credit a pack" to "enter a pool":
@@ -55,6 +57,10 @@ export type Deps = { rpc: SolanaRpc; prices: PriceSource; now: () => number; uui
 
 const PAYOUT_REPREPARE_MS = 120_000;
 const HERMES_RETRY_WINDOW_MS = 10 * 60_000;
+/** Sweep page size — a page size only, NOT a cap: the sweep loops all pages. */
+const SWEEP_PAGE = 200;
+const SWEEP_SCOPE_PENDING = 'pending';
+const SWEEP_SCOPE_RECOVERY = 'recovery';
 
 function utcDay(ms: number): string {
   return new Date(ms).toISOString().slice(0, 10);
@@ -142,6 +148,7 @@ export class SolGame {
     return {
       cluster: this.cfg.cluster,
       treasury: this.cfg.treasury,
+      priceSource: this.cfg.priceSource,
       assets: this.cfg.assets,
       feeBps: this.cfg.feeBps,
       tiePolicy: this.cfg.tiePolicy,
@@ -473,33 +480,142 @@ export class SolGame {
 
   // ------------------------------------------------------------ worker
 
-  /** Find payments for open intents whose client never confirmed (Solana Pay reference lookup). */
-  async sweepIntents(roundId?: string): Promise<number> {
-    const rows = await this.db.query<IntentRow>(
-      `SELECT * FROM uod_intents WHERE status IN ('created','expired') ${roundId ? 'AND round_id = $1' : ''} ORDER BY created_ms LIMIT 200`,
-      roundId ? [roundId] : [],
+  // ------------------------------------------------------------ reconciliation sweep
+
+  /**
+   * Observable sweep backlog: intents still ahead of each durable cursor in
+   * the current pass (pending = created/expired deposits to reconcile,
+   * recovery = resolved intents not yet re-scanned for unreported repeats).
+   */
+  async sweepBacklog(): Promise<{ pending: number; recovery: number }> {
+    const count = async (scope: string, statuses: string[]): Promise<number> => {
+      const cur = await this.loadSweepCursor(scope);
+      const r = await this.db.query<{ n: unknown }>(
+        `SELECT count(*) AS n FROM uod_intents
+          WHERE status IN (${statuses.map((_, i) => `$${i + 3}`).join(',')})
+            AND (created_ms > $1 OR (created_ms = $1 AND id > $2))`,
+        [cur.ms, cur.id, ...statuses],
+      );
+      return Number(big(r.rows[0]!.n));
+    };
+    return {
+      pending: await count(SWEEP_SCOPE_PENDING, ['created', 'expired']),
+      recovery: await count(SWEEP_SCOPE_RECOVERY, ['accepted', 'refund_queued', 'failed']),
+    };
+  }
+
+  private async loadSweepCursor(scope: string): Promise<{ ms: number; id: string }> {
+    const r = await this.db.query<{ cursor_created_ms: unknown; cursor_id: string }>(
+      `SELECT cursor_created_ms, cursor_id FROM uod_sweep_cursors WHERE scope = $1`,
+      [scope],
     );
+    const row = r.rows[0];
+    return row ? { ms: Number(big(row.cursor_created_ms)), id: row.cursor_id } : { ms: 0, id: '' };
+  }
+
+  private async saveSweepCursor(scope: string, ms: number, id: string): Promise<void> {
+    await this.db.query(
+      `INSERT INTO uod_sweep_cursors (scope, cursor_created_ms, cursor_id) VALUES ($1,$2,$3)
+       ON CONFLICT (scope) DO UPDATE SET cursor_created_ms = EXCLUDED.cursor_created_ms, cursor_id = EXCLUDED.cursor_id`,
+      [scope, ms, id],
+    );
+  }
+
+  /**
+   * One intent's sweep step: reference lookup, then process every new
+   * signature. Returns null when the reference lookup itself failed (RPC
+   * interruption) — the caller must not advance the cursor past this intent.
+   */
+  private async sweepOneIntent(intent: IntentRow, recovery: boolean): Promise<number | null> {
     let found = 0;
-    for (const intent of rows.rows) {
-      let sigs;
+    let sigs;
+    try {
+      sigs = await this.deps.rpc.getSignaturesForAddress(intent.reference, recovery ? 25 : 10);
+    } catch {
+      return null;
+    }
+    if (recovery) {
+      // Skip signatures already recorded for this intent — only NEW ones can
+      // be an unreported repeat deposit.
+      const known = new Set<string>();
+      if (intent.signature) known.add(intent.signature);
+      const jobs = await this.db.query<{ source_signature: string | null }>(
+        `SELECT source_signature FROM uod_payout_jobs WHERE intent_id = $1 AND source_signature IS NOT NULL`,
+        [intent.id],
+      );
+      for (const j of jobs.rows) if (j.source_signature) known.add(j.source_signature);
+      sigs = sigs.filter((s) => !known.has(s.signature));
+    }
+    for (const s of sigs) {
+      if (s.err) continue;
       try {
-        sigs = await this.deps.rpc.getSignaturesForAddress(intent.reference, 10);
+        const res = await this.processPayment((await this.loadIntent(this.db, intent.id))!, s.signature);
+        if (res.status !== 'failed') found += 1;
       } catch {
-        continue;
+        /* pending / unavailable: next sweep */
       }
-      for (const s of sigs) {
-        if (s.err) continue;
-        try {
-          const res = await this.processPayment((await this.loadIntent(this.db, intent.id))!, s.signature);
-          if (res.status !== 'failed') found += 1;
-        } catch {
-          /* pending / unavailable: next sweep */
-        }
+    }
+    if (!recovery && sigs.length === 0 && Number(big(intent.expires_ms)) + 120_000 < this.deps.now()) {
+      await this.db.query(`UPDATE uod_intents SET status = 'expired' WHERE id = $1 AND status = 'created'`, [intent.id]);
+    }
+    return found;
+  }
+
+  /**
+   * Keyset-paginate ALL intents of one sweep scope, page by page — no batch
+   * cap, so a large backlog can never starve newer deposits. With a durable
+   * cursor (global sweeps) progress survives restarts and RPC interruptions:
+   * the cursor advances only past intents whose reference lookup completed,
+   * and wraps to the start when the pass is exhausted. Round-scoped sweeps
+   * (pre-settlement) always scan the whole round with a local cursor.
+   */
+  private async sweepScope(opts: { scope: string | null; statuses: string[]; recovery: boolean; roundId?: string }): Promise<number> {
+    let cursor = opts.scope ? await this.loadSweepCursor(opts.scope) : { ms: 0, id: '' };
+    let found = 0;
+    for (;;) {
+      const params: unknown[] = [cursor.ms, cursor.id, ...opts.statuses];
+      let sql = `SELECT * FROM uod_intents
+                  WHERE status IN (${opts.statuses.map((_, i) => `$${i + 3}`).join(',')})
+                    AND (created_ms > $1 OR (created_ms = $1 AND id > $2))`;
+      if (opts.roundId) {
+        params.push(opts.roundId);
+        sql += ` AND round_id = $${params.length}`;
       }
-      const now = this.deps.now();
-      if (sigs.length === 0 && Number(big(intent.expires_ms)) + 120_000 < now) {
-        await this.db.query(`UPDATE uod_intents SET status = 'expired' WHERE id = $1 AND status = 'created'`, [intent.id]);
+      sql += ` ORDER BY created_ms, id LIMIT ${SWEEP_PAGE}`;
+      const rows = await this.db.query<IntentRow>(sql, params);
+      if (rows.rows.length === 0) {
+        if (opts.scope) await this.saveSweepCursor(opts.scope, 0, '');
+        break;
       }
+      for (const intent of rows.rows) {
+        const n = await this.sweepOneIntent(intent, opts.recovery);
+        if (n === null) return found; // RPC interrupted: cursor stays on this intent
+        found += n;
+        cursor = { ms: Number(big(intent.created_ms)), id: intent.id };
+        if (opts.scope) await this.saveSweepCursor(opts.scope, cursor.ms, cursor.id);
+      }
+      if (rows.rows.length < SWEEP_PAGE) {
+        if (opts.scope) await this.saveSweepCursor(opts.scope, 0, '');
+        break;
+      }
+    }
+    return found;
+  }
+
+  /**
+   * Find payments whose client never confirmed (Solana Pay reference lookup):
+   * pending intents first, then a recovery pass over resolved intents so a
+   * repeat deposit the client never reported is still refunded, never kept.
+   */
+  async sweepIntents(roundId?: string): Promise<number> {
+    if (roundId) {
+      return this.sweepScope({ scope: null, statuses: ['created', 'expired'], recovery: false, roundId });
+    }
+    let found = await this.sweepScope({ scope: SWEEP_SCOPE_PENDING, statuses: ['created', 'expired'], recovery: false });
+    found += await this.sweepScope({ scope: SWEEP_SCOPE_RECOVERY, statuses: ['accepted', 'refund_queued', 'failed'], recovery: true });
+    const backlog = await this.sweepBacklog();
+    if (backlog.pending > 0 || backlog.recovery > 0) {
+      console.log(`[uod-sol] sweep backlog: pending=${backlog.pending} recovery=${backlog.recovery}`);
     }
     return found;
   }
@@ -515,7 +631,7 @@ export class SolGame {
     for (const r of due.rows) {
       await this.sweepIntents(r.round_id);
       const asset = r.asset as Asset;
-      const feed = PAIRS[asset]?.pythId;
+      const feed = PAIRS[asset] ? this.deps.prices.feedFor(asset) : undefined;
       const lockSec = Math.floor(Number(big(r.lock_ms)) / 1000);
       const endSec = Math.floor(Number(big(r.end_ms)) / 1000);
       let lockP: PythPrint | null = null;
@@ -526,8 +642,9 @@ export class SolGame {
         if (!feed) throw new Error('no feed');
         lockP = await this.deps.prices.priceAt(feed, lockSec);
         endP = await this.deps.prices.priceAt(feed, endSec);
-        const a = checkPrint(lockP, lockSec, this.cfg.priceMaxStaleSec, this.cfg.priceMaxConfBps);
-        const b = checkPrint(endP, endSec, this.cfg.priceMaxStaleSec, this.cfg.priceMaxConfBps);
+        const gates = { maxStaleSec: this.cfg.priceMaxStaleSec, maxConfBps: this.cfg.priceMaxConfBps, maxSpreadBps: this.cfg.priceMaxSpreadBps };
+        const a = checkPrint(lockP, lockSec, gates);
+        const b = checkPrint(endP, endSec, gates);
         if (!a.ok || !b.ok) {
           outcome = 'void';
           reason = `price_${!a.ok ? `lock_${a.reason}` : `settle_${(b as { reason: string }).reason}`}`;
@@ -576,7 +693,8 @@ export class SolGame {
       }
       await q.query(
         `UPDATE uod_rounds SET status = $2, outcome = $3, reason = $4, total_pool = $5, house_take = $6, settled_at = now(),
-           lock_price = $7, lock_expo = $8, lock_publish = $9, settle_price = $10, settle_expo = $11, settle_publish = $12
+           lock_price = $7, lock_expo = $8, lock_publish = $9, settle_price = $10, settle_expo = $11, settle_publish = $12,
+           lock_trade_id = $13, lock_sampled_ms = $14, settle_trade_id = $15, settle_sampled_ms = $16
          WHERE round_id = $1 AND status = 'open'`,
         [
           roundId,
@@ -591,6 +709,12 @@ export class SolGame {
           endP?.price.toString() ?? null,
           endP?.expo ?? null,
           endP?.publishTime ?? null,
+          // Settlement proof for sampled prints: the exact Coinbase trade
+          // and server sample time behind each price (null for Hermes).
+          lockP?.tradeId ?? null,
+          lockP?.sampledAtMs ?? null,
+          endP?.tradeId ?? null,
+          endP?.sampledAtMs ?? null,
         ],
       );
     });

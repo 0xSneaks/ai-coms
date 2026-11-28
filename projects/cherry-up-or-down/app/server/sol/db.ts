@@ -62,6 +62,35 @@ CREATE TABLE IF NOT EXISTS uod_intents (
 );
 CREATE INDEX IF NOT EXISTS uod_intents_user_round ON uod_intents(user_key, round_id);
 CREATE INDEX IF NOT EXISTS uod_intents_status ON uod_intents(status, round_id);
+CREATE INDEX IF NOT EXISTS uod_intents_created_id ON uod_intents(created_ms, id);
+-- Durable reconciliation-sweep cursors (one row per sweep scope). The sweep
+-- resumes from the cursor after a restart or an RPC interruption instead of
+-- restarting at the oldest intent every tick (which starved newer deposits).
+CREATE TABLE IF NOT EXISTS uod_sweep_cursors (
+  scope           TEXT PRIMARY KEY,
+  cursor_created_ms BIGINT NOT NULL DEFAULT 0,
+  cursor_id       TEXT NOT NULL DEFAULT ''
+);
+-- Server-sampled Coinbase prints. Coinbase has no historical lookup, so the
+-- sampler stores every print as it occurs; settlement reads lock/end prints
+-- back from here. A missing print voids the round (fail-closed).
+CREATE TABLE IF NOT EXISTS uod_price_prints (
+  product     TEXT NOT NULL,
+  trade_id    TEXT NOT NULL,
+  price       TEXT NOT NULL,
+  expo        INT NOT NULL,
+  spread_bps  INT NOT NULL,
+  trade_time  BIGINT NOT NULL,
+  sampled_ms  BIGINT NOT NULL,
+  PRIMARY KEY (product, trade_id)
+);
+CREATE INDEX IF NOT EXISTS uod_price_prints_product_time ON uod_price_prints(product, trade_time);
+-- Settlement proof for sampled (Coinbase) prints: which trade proved the
+-- lock/settle price, and when the server sampled it.
+ALTER TABLE uod_rounds ADD COLUMN IF NOT EXISTS lock_trade_id TEXT;
+ALTER TABLE uod_rounds ADD COLUMN IF NOT EXISTS lock_sampled_ms BIGINT;
+ALTER TABLE uod_rounds ADD COLUMN IF NOT EXISTS settle_trade_id TEXT;
+ALTER TABLE uod_rounds ADD COLUMN IF NOT EXISTS settle_sampled_ms BIGINT;
 CREATE TABLE IF NOT EXISTS uod_bets (
   id            TEXT PRIMARY KEY REFERENCES uod_intents(id),
   round_id      TEXT NOT NULL REFERENCES uod_rounds(round_id),

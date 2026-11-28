@@ -7,7 +7,8 @@
 import { createServer } from 'node:http';
 import { readSolConfig } from './config';
 import { openPg } from './db';
-import { HermesPriceSource } from './pyth';
+import { CoinbasePriceSource, COINBASE_PRODUCTS, DbPricePrintStore } from './coinbase';
+import { HermesPriceSource, type PriceSource } from './pyth';
 import { HttpSolanaRpc } from './solana';
 import { SolGame } from './service';
 import { createHandler } from './http';
@@ -16,6 +17,7 @@ async function main(): Promise<void> {
   const cfg = readSolConfig(process.env);
   const signerToken = process.env.UOD_SIGNER_TOKEN;
   let game: SolGame | null = null;
+  let prices: PriceSource | null = null;
   if (cfg.enabled) {
     if (!signerToken || signerToken.trim() !== signerToken || signerToken.length < 32) {
       throw new Error('UOD_SIGNER_TOKEN of at least 32 characters is required to run the SOL server');
@@ -24,9 +26,21 @@ async function main(): Promise<void> {
     const rpc = new HttpSolanaRpc(cfg.rpcUrl);
     await rpc.assertCluster(cfg.cluster);
     const db = await openPg(cfg.databaseUrl);
+    // Coinbase is the default settlement source: keyless, sampled + stored.
+    // Hermes stays available behind UOD_PRICE_SOURCE=hermes.
+    if (cfg.priceSource === 'coinbase') {
+      const cb = new CoinbasePriceSource(new DbPricePrintStore(db), {
+        sampleMs: cfg.priceSampleMs,
+        onError: (e) => console.error('[uod-sol] price sample failed', e instanceof Error ? e.message : e),
+      });
+      cb.start(cfg.assets.map((a) => COINBASE_PRODUCTS[a]));
+      prices = cb;
+    } else {
+      prices = new HermesPriceSource(cfg.pythApiKey ?? '');
+    }
     game = new SolGame(db, cfg, {
       rpc,
-      prices: new HermesPriceSource(cfg.pythApiKey),
+      prices,
       now: Date.now,
     });
     let ticking = false;
@@ -53,6 +67,11 @@ async function main(): Promise<void> {
     game,
     signerToken,
     allowedOrigins: (process.env.UOD_ALLOWED_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
+    health: {
+      cluster: process.env.SOLANA_CLUSTER ?? 'devnet',
+      assets: (process.env.UOD_SOL_ASSETS ?? 'BTC').split(',').map((s) => s.trim()).filter(Boolean),
+      priceSource: process.env.UOD_PRICE_SOURCE ?? 'coinbase',
+    },
   });
   const port = Number(process.env.PORT ?? 8787);
   createServer((req, res) => {

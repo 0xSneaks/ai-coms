@@ -81,6 +81,8 @@ export function createHandler(opts: {
   signerToken?: string;
   allowedOrigins?: string[];
   now?: () => number;
+  /** Static health info used when SOL is disabled (no game/config exists). */
+  health?: { cluster: string | null; assets: string[]; priceSource: string | null };
 }) {
   const verify: Verifier = opts.verify ?? ((t, a) => verifyCherryUser(t, a, { requireAudience: true }));
   const now = opts.now ?? Date.now;
@@ -111,6 +113,20 @@ export function createHandler(opts: {
   return async function handle(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
     const url = new URL(req.url ?? '/', 'http://local');
     const path = url.pathname;
+    // Health is answered even with SOL stakes OFF, so host healthchecks and
+    // deploy verification work in play-credits mode too.
+    if (req.method === 'GET' && path === '/api/health') {
+      const g = opts.game;
+      send(res, 200, {
+        ok: true,
+        solEnabled: !!g,
+        cluster: g?.cfg.cluster ?? opts.health?.cluster ?? null,
+        assets: g?.cfg.assets ?? opts.health?.assets ?? [],
+        priceSource: g?.cfg.priceSource ?? opts.health?.priceSource ?? null,
+        ...(g ? { sweepBacklog: await g.sweepBacklog() } : {}),
+      });
+      return true;
+    }
     if (!path.startsWith('/api/sol/') && !path.startsWith('/internal/sol/')) return false;
 
     const origin = String(req.headers.origin ?? '');

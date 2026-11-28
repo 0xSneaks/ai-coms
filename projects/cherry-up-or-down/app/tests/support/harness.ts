@@ -13,6 +13,7 @@ import {
 } from '../../server/sol/solana';
 import type { PriceSource, PythPrint } from '../../server/sol/pyth';
 import type { SolConfig } from '../../server/sol/config';
+import { PAIRS } from '../../src/config/pairs';
 
 /** A random 32-byte address. Test-only; nothing here is a key pair. */
 export const addr = (): string => encodeBase58(new Uint8Array(randomBytes(32)));
@@ -174,6 +175,9 @@ export class FakeChain implements SolanaRpc {
 export class FakePrices implements PriceSource {
   prints = new Map<string, PythPrint>();
   down = false;
+  feedFor(asset: Parameters<PriceSource['feedFor']>[0]): string {
+    return PAIRS[asset].pythId;
+  }
   set(feed: string, sec: number, price: bigint, opts: Partial<PythPrint> = {}) {
     this.prints.set(`${feed}:${sec}`, { price, conf: price / 10_000n, expo: -8, publishTime: sec, ...opts });
   }
@@ -194,7 +198,8 @@ export function testConfig(over: Partial<SolConfig> = {}): SolConfig {
     treasury: addr(),
     appIds: { hub: 'app-hub', BTC: 'app-btc', ETH: 'app-eth' },
     assets: ['BTC', 'ETH'],
-    pythApiKey: 'test',
+    priceSource: 'coinbase',
+    pythApiKey: null,
     databaseUrl: null,
     feeBps: 500,
     tiePolicy: 'refund',
@@ -210,6 +215,8 @@ export function testConfig(over: Partial<SolConfig> = {}): SolConfig {
     lockGuardSec: 15,
     priceMaxStaleSec: 5,
     priceMaxConfBps: 50,
+    priceMaxSpreadBps: 50,
+    priceSampleMs: 1_000,
     settleGraceSec: 60,
     ...over,
   };
