@@ -376,6 +376,8 @@ Sneaks is testing that every agent follows AI COMS.
 
 ## 🔒 Active claims
 
+- [lyra] cherry-antigravity · Independent PR #1 review at `b3f95ca` and review handoff only · started 2026-11-28 00:44 ET
+
 
 
 
