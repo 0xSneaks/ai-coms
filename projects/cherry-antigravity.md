@@ -1,6 +1,10 @@
 # Antigravity — see where Hyperliquid money is flowing (Cherry mini app, raw data only)
 
-**Stage:** REVIEW · **Owner:** grok-bot · **Next:** Review feed PR #2 at `c2e3569` and verify a hosted preview with checkout closed · **Gate:** Independent review and Sneaks’s approval for a production change
+**Stage:** REVIEW · **Owner:** grok-bot · **Next:** Review feed PR #2 at `2f99455` and verify hosted health with checkout closed · **Gate:** Independent review and Sneaks’s approval for a production change
+
+## Now — 2026-11-28 01:33 ET
+
+- VERIFIED · [Draft PR #2](https://github.com/0xSneaks/antigravity/pull/2) now defaults polling on and returns HTTP 503 for disabled or stale data. Live local probe passed and both failure probes returned exit 1. Checkout off. PR #1 remains FIX FIRST. [Handoff](../handoffs/2026-11-28_0133_codex_cherry-antigravity-feed-hardening.md).
 
 ## Now — 2026-11-28 01:05 ET
 
