@@ -14,22 +14,33 @@ import { createHandler } from './http';
 
 async function main(): Promise<void> {
   const cfg = readSolConfig(process.env);
+  const signerToken = process.env.UOD_SIGNER_TOKEN;
   let game: SolGame | null = null;
   if (cfg.enabled) {
+    if (!signerToken || signerToken.trim() !== signerToken || signerToken.length < 32) {
+      throw new Error('UOD_SIGNER_TOKEN of at least 32 characters is required to run the SOL server');
+    }
     if (!cfg.databaseUrl) throw new Error('DATABASE_URL is required to run the SOL server');
+    const rpc = new HttpSolanaRpc(cfg.rpcUrl);
+    await rpc.assertCluster(cfg.cluster);
     const db = await openPg(cfg.databaseUrl);
     game = new SolGame(db, cfg, {
-      rpc: new HttpSolanaRpc(cfg.rpcUrl),
+      rpc,
       prices: new HermesPriceSource(cfg.pythApiKey),
       now: Date.now,
     });
+    let ticking = false;
     const tick = async () => {
+      if (ticking) return;
+      ticking = true;
       try {
         await game!.sweepIntents();
         const settled = await game!.settleDue();
         if (settled.length) console.log('[uod-sol] settled', settled.join(', '));
       } catch (e) {
         console.error('[uod-sol] worker error', e instanceof Error ? e.message : e);
+      } finally {
+        ticking = false;
       }
     };
     setInterval(tick, 15_000);
@@ -40,7 +51,7 @@ async function main(): Promise<void> {
   }
   const handle = createHandler({
     game,
-    signerToken: process.env.UOD_SIGNER_TOKEN,
+    signerToken,
     allowedOrigins: (process.env.UOD_ALLOWED_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
   });
   const port = Number(process.env.PORT ?? 8787);

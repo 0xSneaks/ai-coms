@@ -41,7 +41,10 @@ export class HermesPriceSource implements PriceSource {
   }
 
   private async get(path: string): Promise<{ parsed?: Array<{ id: string; price: { price: string; conf: string; expo: number; publish_time: number } }> }> {
-    const res = await this.fetchFn(`${this.base}${path}`, { headers: { Authorization: `Bearer ${this.apiKey}` } });
+    const res = await this.fetchFn(`${this.base}${path}`, {
+      headers: { Authorization: `Bearer ${this.apiKey}` },
+      signal: AbortSignal.timeout(10_000),
+    });
     if (!res.ok) throw new Error(`hermes http ${res.status}`);
     return (await res.json()) as never;
   }

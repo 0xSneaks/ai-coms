@@ -37,6 +37,14 @@ describe('feature flag + config', () => {
     expect(() => readSolConfig({ ...base(), SOLANA_CLUSTER: 'mainnet-beta', SOLANA_RPC_URL: 'https://x' })).toThrow(/DATABASE_URL/);
     expect(() => readSolConfig({ ...base(), UOD_MIN_BET_SOL: '0.0000000001' })).toThrow();
   });
+  it('rejects ambiguous audiences, malformed RPC URLs and unusable betting limits', () => {
+    const env = base();
+    expect(() => readSolConfig({ ...env, CHERRY_APP_ID_HUB: env.CHERRY_APP_ID_BTC })).toThrow(/distinct/);
+    expect(() => readSolConfig({ ...env, SOLANA_RPC_URL: 'https://' })).toThrow(/SOLANA_RPC_URL/);
+    expect(() => readSolConfig({ ...env, UOD_ROUND_POOL_CAP_SOL: '0.001' })).toThrow(/POOL_CAP/);
+    expect(() => readSolConfig({ ...env, UOD_WINNER_NEVER_LOSES: 'treu' })).toThrow(/WINNER_NEVER_LOSES/);
+    expect(() => readSolConfig({ ...env, UOD_LOCK_GUARD_SEC: '60', UOD_BET_MINUTES: '1' })).toThrow(/LOCK_GUARD/);
+  });
   it('Pyth key comes from env only', () => {
     expect(readPythServerKey({})).toBeUndefined();
     expect(readPythServerKey({ VITE_PYTH_API_KEY: ' a ' })).toBe('a');

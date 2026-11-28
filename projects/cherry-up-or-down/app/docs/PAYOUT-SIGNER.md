@@ -16,12 +16,17 @@ A separate signer process, run and custodied by Sneaks, executes them.
 1. `GET /internal/sol/jobs?status=queued` (Bearer `UOD_SIGNER_TOKEN`).
 2. For each job: `POST /internal/sol/jobs/prepare {jobId}` → server returns an **unsigned** legacy tx
    (treasury → player, exact lamports, job reference key, memo `uod:pay:<jobId>`), or `alreadyPaid`.
-3. Signer independently re-checks: amount ≤ per-job ceiling, daily outflow ≤ limit, recipient not on a
-   deny list, job id unseen. Then signs + sends.
+3. Signer independently re-checks the job, recipient, amount, daily outflow and job history. Sign
+   the prepared message with its original blockhash and record the signature before broadcasting.
+   The server's expiry check applies to that specific blockhash.
 4. `POST /internal/sol/jobs/confirm {jobId, signature}` → server verifies the finalized tx matches the job
-   and marks it `confirmed`. If unconfirmed after blockhash expiry, go back to step 2: the server first
-   looks for an earlier tx on the job's reference, so a crash between send and report cannot double-pay.
-5. Any `manual_review` job: stop and page a human.
+   and marks it `confirmed`. After the preparation cooldown, a replacement requires the finalized
+   block height to exceed the recorded expiry and a finalized reference lookup with that slot as
+   its minimum context. Use an RPC provider with complete reference history. For older prepared jobs
+   without a stored expiry, reconcile any finalized transfer and escalate before retrying.
+5. Poll `GET /internal/sol/jobs?status=prepared` for crash recovery and
+   `GET /internal/sol/jobs?status=manual_review` for jobs that need an operator. Stop and page a
+   human for a manual-review job.
 
 ## Limits on the signer (defense in depth)
 Per-tx ceiling (`maxBet × poolCap/minBet` is too loose — use e.g. 25 SOL), daily outflow ceiling,

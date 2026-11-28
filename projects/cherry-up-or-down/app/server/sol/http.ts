@@ -13,6 +13,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { timingSafeEqual, createHash } from 'node:crypto';
 import { verifyCherryUser, CherryAuthError, type VerifiedCherryUser } from '../auth';
+import { isValidSolanaPublicKey } from './base58';
 import { LISTING_IDS, type ListingId } from './config';
 import { SolError, type SolGame, type SolUser } from './service';
 
@@ -81,7 +82,7 @@ export function createHandler(opts: {
   allowedOrigins?: string[];
   now?: () => number;
 }) {
-  const verify: Verifier = opts.verify ?? ((t, a) => verifyCherryUser(t, a));
+  const verify: Verifier = opts.verify ?? ((t, a) => verifyCherryUser(t, a, { requireAudience: true }));
   const now = opts.now ?? Date.now;
   const origins = opts.allowedOrigins ?? [];
 
@@ -95,8 +96,15 @@ export function createHandler(opts: {
     const token = h.toLowerCase().startsWith('bearer ') ? h.slice(7).trim() : '';
     if (!token) throw new CherryAuthError('TOKEN_INVALID', 'missing launch token');
     const u = await verify(token, appId);
-    const claims = u.claims as unknown as { payment_wallet?: string };
-    const wallet = typeof claims.payment_wallet === 'string' && claims.payment_wallet ? claims.payment_wallet : u.sub;
+    // Keep the audience requirement at the money routes, including custom verifiers.
+    const aud = u.claims.aud;
+    if (aud !== appId && !(Array.isArray(aud) && aud.includes(appId))) {
+      throw new CherryAuthError('TOKEN_INVALID', 'missing or invalid listing audience');
+    }
+    const wallet = u.claims.payment_wallet ?? u.sub;
+    if (typeof wallet !== 'string' || !isValidSolanaPublicKey(wallet)) {
+      throw new CherryAuthError('TOKEN_INVALID', 'invalid payment wallet');
+    }
     return { user: { userKey: u.userKey, wallet }, listing };
   }
 
@@ -126,7 +134,11 @@ export function createHandler(opts: {
         const h = req.headers.authorization ?? '';
         if (tok.length < 32 || !h.startsWith('Bearer ') || !safeEq(h.slice(7), tok)) throw new SolError('forbidden', 'forbidden');
         if (req.method === 'GET' && path === '/internal/sol/jobs') {
-          send(res, 200, { jobs: await game.listJobs((url.searchParams.get('status') as 'queued' | 'prepared') ?? 'queued') });
+          const status = url.searchParams.get('status') ?? 'queued';
+          if (status !== 'queued' && status !== 'prepared' && status !== 'manual_review') {
+            throw new SolError('bad_request', 'unknown payout job status');
+          }
+          send(res, 200, { jobs: await game.listJobs(status) });
         } else if (req.method === 'POST' && path === '/internal/sol/jobs/prepare') {
           const b = await readJson(req);
           send(res, 200, await game.preparePayout(String(b.jobId ?? '')));

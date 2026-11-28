@@ -27,15 +27,14 @@ import type { SolConfig, ListingId } from './config';
 import { big, type Database, type Queryable } from './db';
 import { settlePool, indicativeMultiplierBps, type Outcome, type PoolBet, type Side } from './parimutuel';
 import { checkPrint, type PriceSource, type PythPrint } from './pyth';
-import { comparePrices, phaseOf, roundAt, roundFromId, type RoundTimes } from './rounds';
+import { comparePrices, phaseOf, roundAt, type RoundTimes } from './rounds';
 import {
   appReferenceKey,
   buildTransferTransaction,
+  checkReceivedTransfer,
   checkTransfer,
   intentReferenceKey,
   isSignatureShape,
-  MEMO_PROGRAM_ID,
-  SYSTEM_PROGRAM_ID,
   type ParsedTransaction,
   type SolanaRpc,
 } from './solana';
@@ -192,8 +191,8 @@ export class SolGame {
         upLamports: up.toString(),
         downLamports: down.toString(),
         players,
-        upMultBps: indicativeMultiplierBps(up, down, 'up', this.cfg.feeBps),
-        downMultBps: indicativeMultiplierBps(up, down, 'down', this.cfg.feeBps),
+        upMultBps: indicativeMultiplierBps(up, down, 'up', this.cfg.feeBps, this.cfg.winnerNeverLoses),
+        downMultBps: indicativeMultiplierBps(up, down, 'down', this.cfg.feeBps, this.cfg.winnerNeverLoses),
         lockPrice: m?.lock_price ? { price: m.lock_price, expo: m.lock_expo } : null,
         settlePrice: m?.settle_price ? { price: m.settle_price, expo: m.settle_expo } : null,
         outcome: (m?.outcome as string) ?? null,
@@ -255,7 +254,12 @@ export class SolGame {
 
     await this.db.tx(async (q) => {
       await this.ensureRound(q, r);
-      await q.query(`SELECT round_id FROM uod_rounds WHERE round_id = $1 FOR UPDATE`, [r.roundId]);
+      const round = await q.query<{ status: string }>(
+        `SELECT status FROM uod_rounds WHERE round_id = $1 FOR UPDATE`, [r.roundId],
+      );
+      if (round.rows[0]?.status !== 'open' || r.lockMs - this.deps.now() < this.cfg.lockGuardSec * 1000) {
+        throw new SolError('conflict', 'betting for this round has closed');
+      }
       const dup = await q.query<{ n: unknown }>(
         `SELECT ((SELECT count(*) FROM uod_bets WHERE round_id = $1 AND user_key = $2)
                + (SELECT count(*) FROM uod_intents WHERE round_id = $1 AND user_key = $2 AND status = 'created' AND expires_ms > $3)) AS n`,
@@ -328,7 +332,7 @@ export class SolGame {
       [signature, intent.id],
     );
     if (existingRefund.rows[0]) {
-      return { status: 'refund_queued', intentId: intent.id, reason: existingRefund.rows[0].reason, lamports: big(existingRefund.rows[0].lamports).toString() };
+      return { status: 'refund_queued', intentId: intent.id, reason: existingRefund.rows[0].reason.replace(/^deposit_/, ''), lamports: big(existingRefund.rows[0].lamports).toString() };
     }
     if (await this.signatureKnown(this.db, signature, intent.id)) {
       throw new SolError('conflict', 'this transaction signature was already used');
@@ -341,7 +345,7 @@ export class SolGame {
       throw new SolError('unavailable', 'could not reach the Solana network; try again');
     }
     if (!status) throw new SolError('pending', 'payment not found yet; retry shortly');
-    if (status.err !== null && status.err !== undefined) return this.fail(intent, 'transaction_error');
+    if (status.err !== null && status.err !== undefined) return this.failedPayment(intent, 'transaction_error');
     if (status.confirmationStatus !== 'finalized') throw new SolError('pending', 'payment is not finalized yet; retry shortly');
 
     let tx: ParsedTransaction | null;
@@ -350,31 +354,34 @@ export class SolGame {
     } catch {
       throw new SolError('unavailable', 'could not reach the Solana network; try again');
     }
-    const check = checkTransfer(tx, {
+    if (tx && tx.slot !== status.slot) throw new SolError('pending', 'Solana transaction slot is inconsistent; retry shortly');
+    const transfer = {
       from: intent.wallet,
       to: this.cfg.treasury,
-      lamports: lam,
       references: [intent.reference, appReferenceKey(intent.app_id)],
       memo: intent.memo,
+    };
+    const check = checkTransfer(tx, {
+      ...transfer,
+      lamports: lam,
       notBefore: Math.floor(Number(big(intent.created_ms)) / 1000) - 30,
       notAfter: Math.floor(Number(big(intent.expires_ms)) / 1000),
     });
     if (!check.ok) {
       if (check.retryable) throw new SolError('pending', `payment not verifiable yet (${check.reason}); retry shortly`);
-      const paid = refundableAmount(tx, intent, this.cfg.treasury);
-      // Dust below the minimum stake is not auto-refunded (refund tx fees would be a griefing vector); ops can review.
-      if (paid !== null && paid >= this.cfg.minBetLamports) return this.queueDepositRefund(intent, signature, paid, check.reason);
-      return this.fail(intent, check.reason);
+      const received = checkReceivedTransfer(tx, transfer);
+      // Dust and deposits without a matching transfer proof need manual reconciliation.
+      if (received.ok && received.paidLamports >= this.cfg.minBetLamports) {
+        return this.queueDepositRefund(intent, signature, received.paidLamports, check.reason);
+      }
+      return this.failedPayment(intent, check.reason);
     }
-    if (intent.status !== 'created') {
+    if (intent.status !== 'created' && intent.status !== 'expired') {
       // A second, otherwise-valid payment for an intent that already has an outcome.
       return this.queueDepositRefund(intent, signature, check.paidLamports, 'duplicate_payment');
     }
 
     const blockMs = check.blockTime * 1000;
-    const r = roundFromId(intent.round_id, this.cfg.roundMs, this.cfg.betMs);
-    if (!r || blockMs >= r.lockMs) return this.queueDepositRefund(intent, signature, check.paidLamports, 'after_lock');
-
     // Atomic accept: row lock on the round, status flip, caps re-checked inside.
     type Verdict = { ok: true; replayed?: boolean } | { ok: false; reason: string };
     const verdict: Verdict = await this.db.tx(async (q): Promise<Verdict> => {
@@ -386,9 +393,15 @@ export class SolGame {
       );
       const st = cur.rows[0];
       if (st?.status === 'accepted' && st.signature === signature) return { ok: true, replayed: true };
-      if (st?.status !== 'created') return { ok: false, reason: 'duplicate_payment' };
-      const round = await q.query<{ status: string }>(`SELECT status FROM uod_rounds WHERE round_id = $1 FOR UPDATE`, [intent.round_id]);
-      if (round.rows[0]?.status !== 'open') return { ok: false, reason: 'round_closed' };
+      if (st?.status !== 'created' && st?.status !== 'expired') return { ok: false, reason: 'duplicate_payment' };
+      if (await this.signatureKnown(q, signature, intent.id)) {
+        throw new SolError('conflict', 'this transaction signature was already used');
+      }
+      const { rows: [round] } = await q.query<{ status: string; lock_ms: unknown }>(
+        `SELECT status, lock_ms FROM uod_rounds WHERE round_id = $1 FOR UPDATE`, [intent.round_id],
+      );
+      if (!round || round.status !== 'open') return { ok: false, reason: 'round_closed' };
+      if (BigInt(blockMs) >= big(round.lock_ms)) return { ok: false, reason: 'after_lock' };
       const mine = await q.query<{ n: unknown }>(`SELECT count(*) AS n FROM uod_bets WHERE round_id = $1 AND user_key = $2`, [intent.round_id, intent.user_key]);
       if (big(mine.rows[0]!.n) > 0n) return { ok: false, reason: 'one_bet_per_round' };
       const day = utcDay(blockMs);
@@ -397,7 +410,7 @@ export class SolGame {
       const pool = await q.query<{ s: unknown }>(`SELECT COALESCE(sum(lamports),0) AS s FROM uod_bets WHERE round_id = $1`, [intent.round_id]);
       if (big(pool.rows[0]!.s) + lam > this.cfg.roundPoolCapLamports) return { ok: false, reason: 'round_full' };
       const flip = await q.query(
-        `UPDATE uod_intents SET status = 'accepted', signature = $2, paid_lamports = $3 WHERE id = $1 AND status = 'created'`,
+        `UPDATE uod_intents SET status = 'accepted', signature = $2, paid_lamports = $3 WHERE id = $1 AND status IN ('created','expired')`,
         [intent.id, signature, lam.toString()],
       );
       if (flip.rowCount !== 1) return { ok: false, reason: 'state_changed' };
@@ -420,31 +433,42 @@ export class SolGame {
     return this.queueDepositRefund(intent, signature, check.paidLamports, verdict.reason);
   }
 
-  private async fail(intent: IntentRow, reason: string): Promise<ConfirmResult> {
-    // Never stamp the signature on a failed intent (Royale, DeepSeek review 2026-11-08).
-    await this.db.query(`UPDATE uod_intents SET status = 'failed', failure_reason = $2 WHERE id = $1 AND status = 'created'`, [intent.id, reason]);
+  private failedPayment(intent: IntentRow, reason: string): ConfirmResult {
+    // A failed or unrelated signature cannot close an intent with no verified deposit.
     return { status: 'failed', intentId: intent.id, reason };
   }
 
   private async queueDepositRefund(intent: IntentRow, signature: string, lamports: bigint, reason: string): Promise<ConfirmResult> {
     const jobId = `refund:${signature}`;
-    const accepted = await this.db.tx(async (q) => {
-      // Invariant: a deposit signature is EITHER a pool entry OR a deposit refund, never both.
-      const inPool = await q.query(`SELECT id FROM uod_bets WHERE signature = $1 FOR UPDATE`, [signature]);
-      if (inPool.rows.length) return true;
+    return this.db.tx(async (q) => {
+      // Accept and refund both lock the intent first, then decide who owns the signature.
+      const { rows: [current] } = await q.query<IntentRow>(
+        `SELECT * FROM uod_intents WHERE id = $1 FOR UPDATE`, [intent.id],
+      );
+      if (current?.signature === signature && current.status === 'accepted') {
+        return { status: 'accepted', intentId: intent.id, roundId: intent.round_id, lamports: big(current.lamports).toString(), replayed: true };
+      }
+      const { rows: [existing] } = await q.query<{ reason: string; lamports: unknown }>(
+        `SELECT reason, lamports FROM uod_payout_jobs WHERE source_signature = $1 AND intent_id = $2`,
+        [signature, intent.id],
+      );
+      if (existing) {
+        return { status: 'refund_queued', intentId: intent.id, reason: existing.reason.replace(/^deposit_/, ''), lamports: big(existing.lamports).toString() };
+      }
+      if (await this.signatureKnown(q, signature, intent.id)) {
+        throw new SolError('conflict', 'this transaction signature was already used');
+      }
       await q.query(
         `INSERT INTO uod_payout_jobs (id, kind, reason, intent_id, round_id, user_key, to_wallet, lamports, reference, source_signature, created_ms)
-         VALUES ($1,'refund',$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT DO NOTHING`,
+         VALUES ($1,'refund',$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
         [jobId, `deposit_${reason}`, intent.id, intent.round_id, intent.user_key, intent.wallet, lamports.toString(), intentReferenceKey(jobId), signature, this.deps.now()],
       );
       await q.query(
         `UPDATE uod_intents SET status = 'refund_queued', failure_reason = $2 WHERE id = $1 AND status IN ('created','expired')`,
         [intent.id, reason],
       );
-      return false;
+      return { status: 'refund_queued', intentId: intent.id, reason, lamports: lamports.toString() };
     });
-    if (accepted) return { status: 'accepted', intentId: intent.id, roundId: intent.round_id, lamports: lamports.toString(), replayed: true };
-    return { status: 'refund_queued', intentId: intent.id, reason, lamports: lamports.toString() };
   }
 
   // ------------------------------------------------------------ worker
@@ -546,7 +570,7 @@ export class SolGame {
         const jobId = `${res.kind}:${res.betId}`;
         await q.query(
           `INSERT INTO uod_payout_jobs (id, kind, reason, intent_id, round_id, user_key, to_wallet, lamports, reference, source_signature, created_ms)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT DO NOTHING`,
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
           [jobId, res.kind, reason ?? s.reason, b.id, roundId, b.user_key, b.wallet, res.lamports.toString(), intentReferenceKey(jobId), res.kind === 'refund' ? b.signature : null, now],
         );
       }
@@ -574,7 +598,7 @@ export class SolGame {
 
   // ------------------------------------------------------------ payout signer API (internal)
 
-  async listJobs(status: 'queued' | 'prepared' = 'queued', limit = 50) {
+  async listJobs(status: 'queued' | 'prepared' | 'manual_review' = 'queued', limit = 50) {
     const r = await this.db.query<Record<string, unknown>>(
       `SELECT id, kind, reason, to_wallet, lamports, status, prepared_ms FROM uod_payout_jobs WHERE status = $1 ORDER BY created_ms LIMIT $2`,
       [status, limit],
@@ -597,14 +621,35 @@ export class SolGame {
     if (job.status === 'prepared' && now - Number(big(job.prepared_ms)) < PAYOUT_REPREPARE_MS) {
       throw new SolError('conflict', 'job was prepared recently; report its signature or wait for blockhash expiry');
     }
-    const earlier = await this.deps.rpc.getSignaturesForAddress(String(job.reference), 10);
+    // A finalized scan after expiry proves an earlier prepared transaction cannot still land.
+    const horizon = job.status === 'prepared' ? await this.deps.rpc.getFinalizedHeight() : null;
+    if (horizon && (!Number.isSafeInteger(horizon.blockHeight) || !Number.isSafeInteger(horizon.absoluteSlot)
+        || horizon.blockHeight < 0 || horizon.absoluteSlot < 0)) {
+      throw new SolError('unavailable', 'finalized Solana height is unavailable');
+    }
+    const expiry = job.last_valid_block_height == null ? null : big(job.last_valid_block_height);
+    if (horizon && expiry !== null && BigInt(horizon.blockHeight) <= expiry) {
+      throw new SolError('conflict', 'previous payout blockhash has not expired on the finalized chain');
+    }
+    const earlier = await this.deps.rpc.getSignaturesForAddress(String(job.reference), 10, horizon?.absoluteSlot);
     for (const s of earlier) {
       if (s.err) continue;
-      const res = await this.confirmPayout(jobId, s.signature).catch(() => null);
-      if (res?.status === 'confirmed') return { alreadyPaid: true as const, signature: s.signature };
-      // A non-matching tx on our reference is suspicious: stop and escalate.
-      await this.db.query(`UPDATE uod_payout_jobs SET status = 'manual_review' WHERE id = $1 AND status <> 'confirmed'`, [jobId]);
-      throw new SolError('conflict', 'unexpected transaction on job reference; manual review');
+      try {
+        await this.confirmPayout(jobId, s.signature);
+        return { alreadyPaid: true as const, signature: s.signature };
+      } catch (e) {
+        if (!(e instanceof SolError) || e.code !== 'bad_request') throw e;
+        // A definitive mismatch needs an operator. RPC failures leave the job retryable.
+        await this.db.query(
+          `UPDATE uod_payout_jobs SET status = 'manual_review'
+           WHERE id = $1 AND status = $2 AND prepared_ms IS NOT DISTINCT FROM $3::bigint`,
+          [jobId, job.status, job.prepared_ms],
+        );
+        throw new SolError('conflict', 'unexpected transaction on job reference; manual review');
+      }
+    }
+    if (horizon && expiry === null) {
+      throw new SolError('conflict', 'previous payout blockhash expiry was not recorded; manual review required');
     }
     const bh = await this.deps.rpc.getLatestBlockhash();
     const tx = buildTransferTransaction({
@@ -615,9 +660,13 @@ export class SolGame {
       blockhash: bh.blockhash,
       memo: `uod:pay:${jobId}`,
     });
+    if (!Number.isSafeInteger(bh.lastValidBlockHeight) || bh.lastValidBlockHeight <= 0) {
+      throw new SolError('unavailable', 'payout blockhash expiry is unavailable');
+    }
     const upd = await this.db.query(
-      `UPDATE uod_payout_jobs SET status = 'prepared', prepared_ms = $2 WHERE id = $1 AND status IN ('queued','prepared')`,
-      [jobId, now],
+      `UPDATE uod_payout_jobs SET status = 'prepared', prepared_ms = $2, last_valid_block_height = $3
+       WHERE id = $1 AND status = $4 AND prepared_ms IS NOT DISTINCT FROM $5::bigint`,
+      [jobId, this.deps.now(), bh.lastValidBlockHeight, job.status, job.prepared_ms],
     );
     if (upd.rowCount !== 1) throw new SolError('conflict', 'job state changed');
     return { alreadyPaid: false as const, jobId, transaction: tx, lastValidBlockHeight: bh.lastValidBlockHeight, lamports: big(job.lamports).toString(), to: job.to_wallet };
@@ -655,32 +704,13 @@ export class SolGame {
       `UPDATE uod_payout_jobs SET status = 'confirmed', signature = $2 WHERE id = $1 AND status IN ('queued','prepared')`,
       [jobId, signature],
     );
-    if (upd.rowCount !== 1) throw new SolError('conflict', 'job state changed');
+    if (upd.rowCount !== 1) {
+      const fresh = await this.db.query<{ signature: string }>(
+        `SELECT signature FROM uod_payout_jobs WHERE id = $1 AND status = 'confirmed'`, [jobId],
+      );
+      if (fresh.rows[0]?.signature === signature) return { status: 'confirmed' as const, replayed: true };
+      throw new SolError('conflict', 'job state changed');
+    }
     return { status: 'confirmed' as const, replayed: false };
-  }
-}
-
-/**
- * Looser facts for refunds: the tx succeeded, its ONLY system instruction is
- * a transfer from the intent wallet to the treasury, and its single memo is
- * this intent's memo. Then the money provably came from that wallet for this
- * intent and is returned (exact received amount). Anything stranger → null
- * (intent marked failed; ops reviews by hand — never auto-sends value).
- */
-export function refundableAmount(tx: ParsedTransaction | null, intent: { wallet: string; memo: string }, treasury: string): bigint | null {
-  if (!tx || (tx.err !== null && tx.err !== undefined) || tx.innerInstructionCount !== 0) return null;
-  if (tx.accountKeys[0] !== intent.wallet) return null;
-  const sys = tx.instructions.filter((i) => i.programId === SYSTEM_PROGRAM_ID);
-  if (sys.length !== 1) return null;
-  const p = sys[0]!.parsed;
-  if (typeof p !== 'object' || !p || p.type !== 'transfer') return null;
-  if (p.info.source !== intent.wallet || p.info.destination !== treasury) return null;
-  const memos = tx.instructions.filter((i) => i.programId === MEMO_PROGRAM_ID).map((i) => i.parsed);
-  if (memos.length !== 1 || memos[0] !== intent.memo) return null;
-  try {
-    const v = BigInt(p.info.lamports as string | number);
-    return v > 0n ? v : null;
-  } catch {
-    return null;
   }
 }

@@ -156,6 +156,10 @@ export class FakeChain implements SolanaRpc {
     if (commitment === 'finalized' && t.status !== 'finalized') return null;
     return structuredClone(t.tx);
   }
+  async getFinalizedHeight() {
+    if (this.down) throw new Error('rpc down');
+    return { blockHeight: this.slot, absoluteSlot: this.slot };
+  }
   async getSignaturesForAddress(address: string): Promise<SignatureInfo[]> {
     if (this.down) throw new Error('rpc down');
     const out: SignatureInfo[] = [];

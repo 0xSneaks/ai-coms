@@ -31,7 +31,7 @@ async function main() {
     allowedOrigins: ['http://127.0.0.1:5173'],
     verify: async (t, appId) => {
       if (t !== 'dev') throw new Error('dev server accepts only the "dev" token');
-      return { userKey: 'dev-user', cherryId: 'dev-user', sub: devWallet, appId, roomId: 'dev', claims: { sub: devWallet } } as unknown as VerifiedCherryUser;
+      return { userKey: 'dev-user', cherryId: 'dev-user', sub: devWallet, appId, roomId: 'dev', claims: { sub: devWallet, aud: appId } } as unknown as VerifiedCherryUser;
     },
   });
   createServer((req, res) => void handle(req, res).then((h) => { if (!h) { res.writeHead(404); res.end(); } })).listen(8787, '127.0.0.1');

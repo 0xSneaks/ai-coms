@@ -11,9 +11,9 @@ export class SolApiError extends Error {
 
 async function req<T>(path: string, body?: unknown): Promise<T> {
   // VITE_SOL_DEV_TOKEN only exists in local dev builds against server/sol/dev.ts (fake chain, no funds).
-  const token = getLaunchToken() ?? (import.meta.env.DEV ? (import.meta.env.VITE_SOL_DEV_TOKEN as string | undefined) ?? null : null);
+  const launchToken = getLaunchToken() ?? (import.meta.env.DEV ? (import.meta.env.VITE_SOL_DEV_TOKEN as string | undefined) ?? null : null);
   const headers: Record<string, string> = { 'x-uod-listing': CURRENT_LISTING };
-  if (token) headers.authorization = `Bearer ${token}`;
+  if (launchToken) headers.authorization = `Bearer ${launchToken}`;
   if (body) headers['content-type'] = 'application/json';
   const res = await fetch(`${BASE}${path}`, { method: body ? 'POST' : 'GET', headers, body: body ? JSON.stringify(body) : undefined });
   const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
