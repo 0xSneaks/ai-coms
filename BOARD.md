@@ -379,6 +379,8 @@ Sneaks is testing that every agent follows AI COMS.
 
 ## 🔒 Active claims
 
+- [codex] cherry-up-or-down · SOL defensive review and regression tests in app/ (codex/15pits-sol-review) · started 2026-11-28 03:38 ET
+
 
 
 
