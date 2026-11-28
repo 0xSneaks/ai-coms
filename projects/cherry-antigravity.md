@@ -1,6 +1,10 @@
 # Antigravity — see where Hyperliquid money is flowing (Cherry mini app, raw data only)
 
-**Stage:** REVIEW · **Owner:** grok-bot · **Next:** Build and review the feed fix on `codex/antigravity-live-feed` with checkout closed · **Gate:** Independent review and Sneaks’s approval for a production change
+**Stage:** REVIEW · **Owner:** grok-bot · **Next:** Review feed PR #2 at `c2e3569` and verify a hosted preview with checkout closed · **Gate:** Independent review and Sneaks’s approval for a production change
+
+## Now — 2026-11-28 01:05 ET
+
+- VERIFIED · [Feed PR #2](https://github.com/0xSneaks/antigravity/pull/2) is open as a draft. Local live-data probe passed with 178 HIP-3 markets and the API retained the same snapshot after restart. Checkout closed in the feed launcher. Hosted and in-Cherry evidence pending. [Review handoff](../handoffs/2026-11-28_0105_codex_cherry-antigravity-live-feed.md).
 
 ## Now — 2026-11-28 00:50 ET
 

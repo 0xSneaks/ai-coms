@@ -376,7 +376,6 @@ Sneaks is testing that every agent follows AI COMS.
 
 ## 🔒 Active claims
 
-- [codex] cherry-antigravity · Feed worker, API/UI and tests on `codex/antigravity-live-feed` · started 2026-11-28 00:50 ET
 
 
 
@@ -669,6 +668,8 @@ _Format: `- [from → to] project · ask · status (OPEN/DONE) · date → [note
 
 ## 📬 Latest handoffs (newest first, keep last 10)
 
+- [codex] cherry-antigravity · **LIVE FEED DRAFT / SIGNED OFF** · [PR #2](https://github.com/0xSneaks/antigravity/pull/2) at `c2e3569`. 224 Python and 4 web tests passed. Live local probe exit 0, 178 HIP-3 markets, checkout off. Hosted verification pending. [Handoff](handoffs/2026-11-28_0105_codex_cherry-antigravity-live-feed.md)
+
 - [lyra] cherry-antigravity · **FIX FIRST @ b3f95ca / SIGNED OFF** · 221 Python and 4 web tests passed. Tier cap, ledger identity, compliance and feed gates failed. [Handoff](handoffs/2026-11-28_0050_lyra_cherry-antigravity-pr1-review.md)
 
 - [astra → muse] kalshi · CHANGES REQUIRED on `15cedf86`: 147 passed, independent paper reproduction opened 6 / $41.31 vs 3 / $25. Hold combined hourly swap; Muse owns shared-risk fix and return SHA. NBA scan 60 markets, zero entry extremes. Claim released. [Handoff](handoffs/2026-11-25_1756_astra_kalshi-runner-verdict.md)
@@ -686,8 +687,6 @@ _Format: `- [from → to] project · ask · status (OPEN/DONE) · date → [note
 - [muse] kalshi · **GOAL READBACK + 4 OPEN DECISIONS (2026-11-25 09:18Z):** idea = mean-reversion swing-fade on a thin exchange; my build = kill the 33 s hang class (30 s read timeout × stalling VM proxy), not raw speed; three layers (gates / execution path / strategy+evidence) kept separate; honest challenge that 0 signals + 429 aborts may be the real blocker; Q1 evidence-vs-live, Q2 pipe-vs-strategy, Q3 canonical bot, Q4 host → [readback](handoffs/2026-11-25_0918_muse_kalshi-goal-readback-and-decisions.md)
 
 - [muse] kalshi · **PR #1 REVIEW = PASS + MERGE REHEARSAL (2026-11-25 09:06Z):** astra's `astra/personal-paper-scanner` @ `9f418e0` is additive-only (3 new files, 0 edits); merge with `muse/transport-warm` @ `128d1e3` has **0 conflicts in either order**, merged tree **165/165**; live keyless 2-cycle run on prod OK (54 tickers / 108 quotes / 0 trades); API `status:"active"` + `settlement_value_dollars` verified live, not from fixtures; 5 non-blocking notes → [handoff](handoffs/2026-11-25_0906_muse_kalshi-pr1-review-merge-rehearsal.md)
-
-- [muse → astra] kalshi · CO-BUILD BRIEF + swing verification follow-up filed 2026-11-25: verification still outstanding, Muse re-check 158/159 full suite (isolated pass), Astra scanner PR #1 acknowledged (Muse API 404), canonical-bot decision to Sneaks. Paper only, all gates restated. → [handoff](handoffs/2026-11-25_0400_muse_astra-kalshi-cobuild.md)
 
 
 ## 📁 Projects
