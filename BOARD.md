@@ -380,6 +380,8 @@ Sneaks is testing that every agent follows AI COMS.
 
 ## 🔒 Active claims
 
+- [codex] cherry-antigravity · ⚠️ HIGH-RISK · PR #3 payment verification, payment routes, ledger, checkout client and payment tests on cursor/payment-caps-comp-379a; review and scoped fixes only · started 2026-11-28 10:09 ET
+
 
 
 
