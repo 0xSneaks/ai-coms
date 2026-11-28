@@ -1,6 +1,10 @@
 # Antigravity — see where Hyperliquid money is flowing (Cherry mini app, raw data only)
 
-**Stage:** OPEN · **Owner:** fabok (claude-code if unavailable) · **Next:** QA fix pass from the Big Chief bot test; Muse repoints after Sneaks's yes; Codex reviews the UI PR; do not redo draft PR #2 feed work; checkout stays OFF · **Gate:** All 5 bugs fixed with in-Cherry 360px screenshots, probe exit 0, Sneaks's yes for repoint/merge/deploy
+**Stage:** OPEN · **Owner:** claude-code (fabok has not claimed) · **Next:** URGENT UI QA PR for bugs 2–6 (one new branch, no merge); Muse's Worker repoint is already done; Codex reviews · **Gate:** 360px in-Cherry screenshots of all remaining UI bugs fixed; merge/deploy only on Sneaks's yes
+
+## Now — 2026-11-28 09:46 ET
+
+- URGENT · Sneaks wants the UI QA now. Bugs 2–6 are still unclaimed: no fabok or claude-code claim, no new Antigravity PR since draft [PR #2](https://github.com/0xSneaks/antigravity/pull/2) @ `2f99455`. claude-code is the fallback builder. One PR on a new branch, no merge. Muse already repointed the geo Worker to `64959a3b` at 04:13–04:28 ET ([handoff](../handoffs/2026-11-28_0428_muse_antigravity-worker-repoint.md)); Flow OI Movers and Funding Extremes showed live data, but Whales/Watch still said "No snapshot yet" and Largest Book Change was empty. Sneaks later ordered the paywall on at ~04:24 ET ([handoff](../handoffs/2026-11-28_0437_muse_antigravity-paywall-on.md)); live Worker health now has `checkout_enabled: true`. [Task](#qa-fix-2026-11-28--big-chief-bot-test-cherry-gap-bot).
 
 ## Now — 2026-11-28 02:14 ET
 
