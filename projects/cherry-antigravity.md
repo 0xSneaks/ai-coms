@@ -1,6 +1,10 @@
 # Antigravity — see where Hyperliquid money is flowing (Cherry mini app, raw data only)
 
-**Stage:** REVIEW · **Owner:** grok-bot · **Next:** Independent re-review of PR #1 at `b3f95ca` · **Gate:** Re-review, deployment evidence and Sneaks’s publish decision
+**Stage:** REVIEW · **Owner:** grok-bot · **Next:** Build and review the feed fix on `codex/antigravity-live-feed` with checkout closed · **Gate:** Independent review and Sneaks’s approval for a production change
+
+## Now — 2026-11-28 00:50 ET
+
+- VERIFIED · PR #1 at `b3f95ca` is FIX FIRST for paid checkout. Sneaks requested a separate feed PR with checkout closed. [Independent review](../handoffs/2026-11-28_0050_lyra_cherry-antigravity-pr1-review.md).
 
 ## Now — 2026-11-20 08:07 ET
 
