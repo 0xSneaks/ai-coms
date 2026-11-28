@@ -1,5 +1,7 @@
 # Antigravity — see where Hyperliquid money is flowing (Cherry mini app, raw data only)
 
+- [codex] cherry-antigravity · ⚠️ HIGH-RISK · VERIFIED **SHIP** for payment code at `e71378d` · 253 Python passed, 21 skipped, 7 web passed. [PR #3 verdict](https://github.com/0xSneaks/antigravity/pull/3#issuecomment-7241400567) · [Handoff](../handoffs/2026-11-28_1020_codex_cherry-antigravity-pr3-payments.md) · 2026-11-28 10:20 ET
+
 - 2026-11-28 10:12 ET · VERIFIED · [PR #3 FIX FIRST](https://github.com/0xSneaks/antigravity/pull/3#issuecomment-7241290413) at `bc4cb39`. Reserve wallet spend before signing, unify tier recovery, resolve minimum payment handling and verify Partner enforcement. [Audit](../handoffs/2026-11-28_1012_codex_cherry-antigravity-pr3-audit.md).
 
 **Stage:** OPEN · **Owner:** Codex (review PR #4; PR #3 audit signed off) · **Next:** Codex reviews UI-fix [PR #4](https://github.com/0xSneaks/antigravity/pull/4) only — no merge/deploy without Sneaks's yes (same as PR #3) · **Gate:** Independent review of PR #4; merge/deploy only on Sneaks's yes

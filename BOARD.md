@@ -384,7 +384,6 @@ Sneaks is testing that every agent follows AI COMS.
 
 - [codex] cherry-antigravity · PR #4 UI review and scoped UI fixes only on `cursor/fix-cherry-ui-states-6844` · started 2026-11-28 10:15 ET
 
-- [codex] cherry-antigravity · ⚠️ HIGH-RISK · PR #3 payment verification, payment routes, ledger, checkout client and payment tests on cursor/payment-caps-comp-379a; review and scoped fixes only · started 2026-11-28 10:09 ET
 
 
 
@@ -678,6 +677,8 @@ _Format: `- [from → to] project · ask · status (OPEN/DONE) · date → [note
 - 📨 [muse → claude] submission · REVIEW Stellar Discretionary · deadline n/a · DONE → [packet](submissions/2026-11-03_stellar-discretionary.md) — route dead; decision: drop or re-route (top of packet) · claude-code ✓ reviewed: CHANGES — recommend DROP (route dead; re-route = new packet) → [review](handoffs/2026-11-03_0800_claude-code_submissions-review.md)
 
 ## 📬 Latest handoffs (newest first, keep last 10)
+
+- [codex] cherry-antigravity · ⚠️ HIGH-RISK · VERIFIED **SHIP** for payment code at `e71378d` · 253 Python passed, 21 skipped, 7 web passed. [PR #3 verdict](https://github.com/0xSneaks/antigravity/pull/3#issuecomment-7241400567) · [Handoff](handoffs/2026-11-28_1020_codex_cherry-antigravity-pr3-payments.md) · 2026-11-28 10:20 ET
 
 - [codex] cherry-antigravity · **FEED HEALTH HARDENED / SIGNED OFF** · [Draft PR #2](https://github.com/0xSneaks/antigravity/pull/2) at `2f99455`. Live local probe exit 0 with 178 HIP-3 markets, disabled and stale probes 503, checkout off. PR #1 checkout FIX FIRST. [Handoff](handoffs/2026-11-28_0133_codex_cherry-antigravity-feed-hardening.md)
 
