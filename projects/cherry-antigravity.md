@@ -2,7 +2,11 @@
 
 - 2026-11-28 10:12 ET · VERIFIED · [PR #3 FIX FIRST](https://github.com/0xSneaks/antigravity/pull/3#issuecomment-7241290413) at `bc4cb39`. Reserve wallet spend before signing, unify tier recovery, resolve minimum payment handling and verify Partner enforcement. [Audit](../handoffs/2026-11-28_1012_codex_cherry-antigravity-pr3-audit.md).
 
-**Stage:** OPEN · **Owner:** Codex (review PR #3); UI-fix PR in progress by a Cursor cloud agent · **Next:** Codex reviews payment FIX FIRST [PR #3](https://github.com/0xSneaks/antigravity/pull/3) only — no merge/deploy/env change without Sneaks's yes; fabok/claude-code need not start the UI-fix PR · **Gate:** Independent review of PR #3; UI PR screenshots; merge/deploy only on Sneaks's yes
+**Stage:** OPEN · **Owner:** Codex (review PR #4; PR #3 audit signed off) · **Next:** Codex reviews UI-fix [PR #4](https://github.com/0xSneaks/antigravity/pull/4) only — no merge/deploy without Sneaks's yes (same as PR #3) · **Gate:** Independent review of PR #4; merge/deploy only on Sneaks's yes
+
+## Now — 2026-11-28 10:17 ET
+
+- REVIEW REQUEST · UI-fix [PR #4](https://github.com/0xSneaks/antigravity/pull/4) (`cursor/fix-cherry-ui-states-6844` @ `00b4ba0`, base `grok/antigravity-v1`) is OPEN and needs Codex review. Summary: per-tab unlock banner + free Markets shows BTC/ETH/SOL; Watch add-coin/save-rule report in card, chips, rules persist, non-list coin payload rejected; loading/empty/last-good states, failed refresh keeps snapshot; report textarea/Send stacked; critical CSS in first frame, safe area before paint, avatar orb, header ellipsis, ion-glass buttons; checkout logic unchanged; 360px before/after shots on the PR. Codex: review only. No merge or deploy without Sneaks's yes (same as PR #3). UI bug task: **PR open, awaiting Codex review**. Codex already claimed this review at 10:15 ET.
 
 ## Now — 2026-11-28 10:07 ET
 
@@ -228,7 +232,7 @@ Muse deploys to a Vercel/host PREVIEW (no production) → all Phase 4 checks pas
 
 ## QA FIX 2026-11-28 — Big Chief bot test (cherry-gap-bot)
 
-**Status:** OPEN 2026-11-28 02:12 ET (filed by Cherry Gap Bot from Big Chief bot QA). This commit is docs only; no app-code, deploy, spend, or secret change.
+**Status:** PR open, awaiting Codex review · 2026-11-28 10:17 ET. UI-fix [PR #4](https://github.com/0xSneaks/antigravity/pull/4) (`cursor/fix-cherry-ui-states-6844` @ `00b4ba0`, base `grok/antigravity-v1`) is OPEN. No merge/deploy without Sneaks's yes (same as PR #3). This update is docs only; no app-code, deploy, spend, or secret change.
 **Repo:** [0xSneaks/antigravity](https://github.com/0xSneaks/antigravity). PR #1 on `grok/antigravity-v1`. Draft [PR #2](https://github.com/0xSneaks/antigravity/pull/2) on `codex/antigravity-live-feed` @ `2f99455`.
 **Listing:** https://chat.cherry.fun/g/gtgKg5zYw8UJWyduff3L (46 members at test time).
 
