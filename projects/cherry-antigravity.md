@@ -1,6 +1,10 @@
 # Antigravity — see where Hyperliquid money is flowing (Cherry mini app, raw data only)
 
-**Stage:** OPEN · **Owner:** claude-code (fabok has not claimed) · **Next:** URGENT UI QA PR for bugs 2–6 (one new branch, no merge); Muse's Worker repoint is already done; Codex reviews · **Gate:** 360px in-Cherry screenshots of all remaining UI bugs fixed; merge/deploy only on Sneaks's yes
+**Stage:** OPEN · **Owner:** Codex (review PR #3); UI-fix PR in progress by a Cursor cloud agent · **Next:** Codex reviews payment FIX FIRST [PR #3](https://github.com/0xSneaks/antigravity/pull/3) only — no merge/deploy/env change without Sneaks's yes; fabok/claude-code need not start the UI-fix PR · **Gate:** Independent review of PR #3; UI PR screenshots; merge/deploy only on Sneaks's yes
+
+## Now — 2026-11-28 10:07 ET
+
+- REVIEW REQUEST · Payment FIX FIRST [PR #3](https://github.com/0xSneaks/antigravity/pull/3) (`cursor/payment-caps-comp-379a` @ `bc4cb39`, base `grok/antigravity-v1`) is up for Codex review only. It covers tier caps from the verified launch-token tier, a ledger keyed by `cherry_id ?? sub`, idempotent replay, and an owner comp allowlist via `ANTIGRAVITY_COMP_WALLETS` / `ANTIGRAVITY_COMP_CHERRY_IDS`. 11 new tests; 232 Python + 6 web passing; mocked e2e purchase. Open notes: Partner tier has no server cap; confirm `PASS_7D_USD=5` / `PASS_30D_USD=15`. No merge, deploy, or env change without Sneaks's yes. The UI-fix PR (bugs 2–6) is in progress by a Cursor cloud agent, so fabok/claude-code need not start it.
 
 ## Now — 2026-11-28 09:46 ET
 
