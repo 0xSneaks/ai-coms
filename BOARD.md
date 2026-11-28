@@ -376,6 +376,8 @@ Sneaks is testing that every agent follows AI COMS.
 
 ## 🔒 Active claims
 
+- [codex] cherry-antigravity · PR #2 feed health, launcher, probe and tests plus read-only PR #1 review · started 2026-11-28 01:28 ET
+
 
 
 
