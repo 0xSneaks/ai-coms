@@ -388,6 +388,8 @@ Sneaks is testing that every agent follows AI COMS.
 
 - [codex] cherry-antigravity · PR #4 UI review and scoped UI fixes only on `cursor/fix-cherry-ui-states-6844` · started 2026-11-28 10:15 ET
 
+- [muse] cherry-ember-yatai · CLAIMED 2026-11-29 17:40 ET: recording Sneaks's TEST-build approval + builder kickoff only — files: BOARD.md (request line), projects/cherry-ember-yatai.md (status line), new handoff handoffs/2026-11-29_1740_muse_cherry-ember-yatai-approved.md. No build, no deploy, no spend. The build itself is fabok's to claim.
+
 
 
 
