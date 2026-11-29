@@ -302,3 +302,5 @@ All 5 bugs fixed and shown with screenshots at 360px inside a Cherry session:
 3. Create the receiving wallet's USDC token account (or confirm the payment flow will create it) before checkout is ever enabled.
 
 No spend, secret change, wallet change, public post, or Production change without Sneaks's explicit yes.
+
+- 2026-11-28 22:48 ET (muse): Finish-list status - PR #3 DONE (merged ec7ee6f, deploy 185ef53f, health green; in-app comp confirm still open). PR #4 BLOCKED on App.tsx conflict (fix with Claude Code, de00a4bf; auto-merge watch live). PR #5 BLOCKED behind #4 (also conflicted, api/http.py). Smoke test BLOCKED pending a Seeker-free window. Detail: handoffs/2026-11-28_2248_muse_antigravity-finish-status.md
