@@ -58,6 +58,18 @@ describe('feature flag + config', () => {
     expect(() => readSolConfig({ ...env, UOD_WINNER_NEVER_LOSES: 'treu' })).toThrow(/WINNER_NEVER_LOSES/);
     expect(() => readSolConfig({ ...env, UOD_LOCK_GUARD_SEC: '60', UOD_BET_MINUTES: '1' })).toThrow(/LOCK_GUARD/);
   });
+  it('tier USD caps default to the Unverified $50/$50 and parse as cents', () => {
+    const c = readSolConfig(base());
+    if (!c.enabled) throw new Error('off');
+    expect(c.tierUsdTxCapCents).toBe(5_000n);
+    expect(c.tierUsdDailyCapCents).toBe(5_000n);
+    const custom = readSolConfig({ ...base(), UOD_TIER_USD_TX_CAP: '12.34', UOD_TIER_USD_DAILY_CAP: '0' });
+    if (!custom.enabled) throw new Error('off');
+    expect(custom.tierUsdTxCapCents).toBe(1_234n);
+    expect(custom.tierUsdDailyCapCents).toBe(0n); // 0 disables that cap (tier risen)
+    expect(() => readSolConfig({ ...base(), UOD_TIER_USD_TX_CAP: 'fifty' })).toThrow(/UOD_TIER_USD_TX_CAP/);
+    expect(() => readSolConfig({ ...base(), UOD_TIER_USD_DAILY_CAP: '1.234' })).toThrow(/UOD_TIER_USD_DAILY_CAP/);
+  });
   it('Pyth key comes from env only', () => {
     expect(readPythServerKey({})).toBeUndefined();
     expect(readPythServerKey({ VITE_PYTH_API_KEY: ' a ' })).toBe('a');

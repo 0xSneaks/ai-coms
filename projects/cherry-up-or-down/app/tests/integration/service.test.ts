@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { SolGame, SolError } from '../../server/sol/service';
-import { PAIRS } from '../../src/config/pairs';
+import { PYTH_FEED_IDS } from '../../server/sol/pyth';
 import { addr, FakeChain, FakePrices, testConfig, testDb } from '../support/harness';
 import { checkTransfer } from '../../server/sol/solana';
 import { decodeTx, toParsed } from '../support/harness';
@@ -9,7 +9,7 @@ import type { Database } from '../../server/sol/db';
 const T0 = 1_800_000_000_000; // round start (aligned to 30 min)
 const LOCK = T0 + 20 * 60_000;
 const END = T0 + 30 * 60_000;
-const BTC = PAIRS.BTC.pythId;
+const BTC = PYTH_FEED_IDS.BTC;
 const SOL = 1_000_000_000n;
 
 let db: Database, chain: FakeChain, prices: FakePrices, game: SolGame, now: number;
@@ -394,3 +394,22 @@ function buildPayout() {
   return buildTransferTransaction({ from: addr(), to: addr(), references: [addr()], lamports: 1n, blockhash: addr(), memo: 'm' });
 }
 void SolError;
+
+describe('round view recent stakes', () => {
+  it('lists real bets newest-first with wallet + time; empty round has none', async () => {
+    const a = user(1), b = user(2);
+    const empty = await game.roundView('BTC', null);
+    expect(empty.current.recentStakes).toEqual([]);
+    await stake(a, 'up', SOL / 4n);
+    await stake(b, 'down', SOL / 2n);
+    const view = await game.roundView('BTC', null);
+    expect(view.current.recentStakes).toHaveLength(2);
+    // Same blockTime for both fake-chain stakes -> id order breaks the tie;
+    // either way both real bets are present with their own side/amount/wallet.
+    const byWallet = new Map(view.current.recentStakes.map((s) => [s.wallet, s]));
+    expect(byWallet.get(a.wallet)).toMatchObject({ side: 'up', lamports: String(SOL / 4n) });
+    expect(byWallet.get(b.wallet)).toMatchObject({ side: 'down', lamports: String(SOL / 2n) });
+    for (const s of view.current.recentStakes) expect(s.atMs).toBeGreaterThan(0);
+    expect(view.previous.recentStakes).toEqual([]);
+  });
+});

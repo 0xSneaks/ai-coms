@@ -1,6 +1,6 @@
 import { HUB_CARD_ORDER, PAIRS, formatUsd, type Asset } from '../config/pairs';
 import { formatMult } from '../engine/math';
-import { formatCountdown, intervalLabel } from '../engine/windows';
+import { endgamePhase, formatCountdown, intervalLabel } from '../engine/windows';
 import type { Interval, Quote, Sample, WindowBounds } from '../engine/types';
 import { assetGlyph } from './icons';
 
@@ -80,7 +80,9 @@ function pairCard(interval: Interval, card: HubCardModel, now: number): string {
   const dir = down ? 'down' : 'up';
   const arrow = down ? '↓' : '↑';
   const title = `${card.asset} ${intervalLabel(interval, 'hub')}`;
-  return `<button class="pair-card" type="button" data-open="${card.asset}">
+  // Lighter ENDGAME on hub cards: last 3 minutes get the pulse treatment.
+  const eg = endgamePhase(left).phase !== 'none' ? ' data-endgame="closing"' : '';
+  return `<button class="pair-card" type="button" data-open="${card.asset}"${eg}>
     <div class="card-top">
       ${assetGlyph(card.asset, 32)}
       <div class="card-title">${title}</div>
@@ -106,7 +108,7 @@ function pairCard(interval: Interval, card: HubCardModel, now: number): string {
     </div>
     <div class="card-bot">
       <span class="vol">${fmtVol(card.volume)} cr</span>
-      <span class="msgs">${card.note ? card.note + ' · ' : ''}💬 ${fmtCount(card.messages)}</span>
+      <span class="msgs">${card.note ? card.note + ' · ' : ''}${card.messages > 0 ? `🎟 ${fmtCount(card.messages)} ticket${card.messages === 1 ? '' : 's'} yours` : ''}</span>
     </div>
   </button>`;
 }

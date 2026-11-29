@@ -73,7 +73,6 @@
           </div>
 
           <div class="chart-wrap">
-            <div class="target-tag" id="target-tag">TARGET</div>
             <canvas id="chart" aria-label="Price chart"></canvas>
             <div class="win-stream" id="win-stream" aria-hidden="true"></div>
           </div>
@@ -84,7 +83,8 @@
               <span class="past-marks" id="past-marks"></span>
             </div>
             <div class="tabs" role="tablist" aria-label="Interval">
-              <button class="tab is-soon" type="button" disabled title="Soon — not in v1">5M</button>
+              <button class="tab is-active" data-tab="live" type="button" title="The live window">LIVE</button>
+              <button class="tab is-soon" type="button" disabled title="Soon — 5-minute windows are not in v1">5M</button>
               <button class="tab is-active" data-tab="15m" type="button">15M</button>
               <button class="tab" data-tab="1h" type="button">1H</button>
             </div>

@@ -11,9 +11,8 @@ import {
   type SignatureStatus,
   type SolanaRpc,
 } from '../../server/sol/solana';
-import type { PriceSource, PythPrint } from '../../server/sol/pyth';
+import { PYTH_FEED_IDS, type PriceSource, type PythPrint } from '../../server/sol/pyth';
 import type { SolConfig } from '../../server/sol/config';
-import { PAIRS } from '../../src/config/pairs';
 
 /** A random 32-byte address. Test-only; nothing here is a key pair. */
 export const addr = (): string => encodeBase58(new Uint8Array(randomBytes(32)));
@@ -176,7 +175,7 @@ export class FakePrices implements PriceSource {
   prints = new Map<string, PythPrint>();
   down = false;
   feedFor(asset: Parameters<PriceSource['feedFor']>[0]): string {
-    return PAIRS[asset].pythId;
+    return PYTH_FEED_IDS[asset];
   }
   set(feed: string, sec: number, price: bigint, opts: Partial<PythPrint> = {}) {
     this.prints.set(`${feed}:${sec}`, { price, conf: price / 10_000n, expo: -8, publishTime: sec, ...opts });
@@ -185,8 +184,16 @@ export class FakePrices implements PriceSource {
     if (this.down) throw new Error('hermes down');
     return this.prints.get(`${feed}:${sec}`) ?? null;
   }
-  async latest() {
-    return {};
+  async latest(feedIds: string[]) {
+    const out: Record<string, PythPrint> = {};
+    for (const f of feedIds) {
+      let best: PythPrint | undefined;
+      for (const [key, p] of this.prints) {
+        if (key.startsWith(`${f}:`) && (!best || p.publishTime > best.publishTime)) best = p;
+      }
+      if (best) out[f] = best;
+    }
+    return out;
   }
 }
 
@@ -208,6 +215,9 @@ export function testConfig(over: Partial<SolConfig> = {}): SolConfig {
     minBetLamports: 10_000_000n,
     maxBetLamports: 1_000_000_000n,
     dailyCapLamports: 5_000_000_000n,
+    // Tier clamp off in the shared test config; usd-clamp.test.ts enables it.
+    tierUsdTxCapCents: 0n,
+    tierUsdDailyCapCents: 0n,
     roundPoolCapLamports: 250_000_000_000n,
     roundMs: 30 * 60_000,
     betMs: 20 * 60_000,

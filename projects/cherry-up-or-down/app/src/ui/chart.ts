@@ -83,6 +83,13 @@ export function drawChart(
     ctx.lineTo(right + 8, ky);
     ctx.stroke();
     ctx.restore();
+    // TARGET label sits ON the divider line (spec 5c).
+    ctx.save();
+    ctx.font = '700 9px Inter, system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    ctx.fillText('TARGET', left + 2, ky - 5);
+    ctx.restore();
   }
 
   ctx.beginPath();

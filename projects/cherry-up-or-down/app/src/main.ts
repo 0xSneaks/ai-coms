@@ -12,6 +12,7 @@ import {
   windowBounds,
   previousWindow,
   minutesRemaining,
+  endgamePhase,
   CONFIRM_MS,
 } from './engine';
 import type { Interval, TicketSize } from './engine';
@@ -25,7 +26,7 @@ import {
   updateChart,
   updatePast,
   setActivity,
-  pushWin,
+  renderStakeFloats,
   setCredits,
   setFeedFlag,
   toast,
@@ -42,7 +43,8 @@ let marketAsset: Asset = 'BTC';
 let marketInterval: Interval = '15m';
 let ticket: TicketSize = 10;
 let view: 'hub' | 'market' = 'hub';
-let lastWinAt = 0;
+/** True while the SOL panel owns the pair screen (it drives its own clock/floats). */
+let solMode = false;
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const toastEl = $<HTMLElement>('toast');
@@ -113,7 +115,9 @@ function model(asset: Asset, interval: Interval, now: number): HubCardModel {
     quote: q,
     bounds,
     volume: ledger.windowVolume(asset, interval, bounds.start),
-    messages: 3 + (spark.length % 7),
+    // Honest local count: YOUR tickets in this window (was a fabricated
+    // "messages" number — there is no room feed in demo mode).
+    messages: ledger.liveBets(asset, interval, bounds.start).length,
     spark: spark.length > 1 ? spark : prices.series(asset, now - bounds.duration, now),
   };
 }
@@ -239,7 +243,7 @@ function paint(): void {
   settleDue(now);
   updateEconomy(now);
   showResultBanner();
-  setFeedFlag($('feed-flag'), prices.sourceNote, prices.source !== 'pyth');
+  setFeedFlag($('feed-flag'), prices.sourceNote, prices.source !== 'coinbase');
 
   if (view === 'hub') {
     const cards = ASSETS.map((a) => {
@@ -268,17 +272,41 @@ function paint(): void {
   renderChips($('chip-strip'), marketAsset, deltas, (a) => go(a, marketInterval));
   renderAlso($('also-rail'), marketAsset, deltas, (a) => go(a, marketInterval));
 
+  // ENDGAME zoom — presentation only, driven by the existing round clock.
+  // In SOL mode the panel sets this from the server round instead.
+  if (!solMode) {
+    const eg = endgamePhase(m.bounds.end - now);
+    const mv = $('view-market');
+    if (eg.phase === 'none') delete mv.dataset.endgame;
+    else mv.dataset.endgame = eg.phase;
+  }
+
   const open = ledger.openFor(marketAsset, marketInterval, m.bounds.start);
+  // Social row: the latest REAL action in demo mode is your own last ticket
+  // (local ledger). There is no room feed here — say so, never invent one.
+  const mine = ledger.resultsFor(marketAsset, marketInterval);
+  const latest = mine.reduce<(typeof mine)[number] | undefined>(
+    (best, p) => (!best || p.windowStart > best.windowStart ? p : best),
+    undefined,
+  );
   const act = open
     ? `You picked <b class="${open.side}">${open.side === 'up' ? 'Up' : 'Down'}</b> · ${open.stake} cr · confirming 5 min after close`
-    : `Room activity is local/demo — not a Kalshi feed.`;
+    : latest
+      ? `Latest action (local demo): you picked <b class="${latest.side}">${latest.side === 'up' ? 'Up' : 'Down'}</b> · ${latest.stake} cr`
+      : `Room activity is local/demo — not a live feed.`;
   setActivity($('activity'), act);
   $('streak').textContent = String(ledger.state().streak);
 
-  if (now - lastWinAt > 4000) {
-    lastWinAt = now;
-    const amt = [8, 12, 25, 50][Math.floor(Math.random() * 4)];
-    pushWin($('win-stream'), `+${amt} cr`);
+  // Stake floats over the chart: demo mode shows YOUR OWN tickets in this
+  // window from the local ledger. SOL mode floats come from the server pool
+  // and are rendered by the panel. Never fabricated.
+  if (!solMode) {
+    const floats = ledger
+      .liveBets(marketAsset, marketInterval, m.bounds.start)
+      .slice(-5)
+      .reverse()
+      .map((b) => ({ side: b.side, label: `${b.side === 'up' ? '▲' : '▼'} ${b.stake} cr · you` }));
+    renderStakeFloats($('win-stream'), floats);
   }
 }
 
@@ -291,8 +319,9 @@ function bindMarketChrome(): void {
   };
   render();
   document.querySelectorAll('.view-market .tab[data-tab]').forEach((btn) => {
-    const iv = (btn as HTMLElement).dataset.tab as Interval;
-    btn.classList.toggle('is-active', iv === marketInterval);
+    const raw = (btn as HTMLElement).dataset.tab;
+    // LIVE and 15M are both the live 15-minute window; 1H is the hour window.
+    btn.classList.toggle('is-active', raw === 'live' ? marketInterval === '15m' : raw === marketInterval);
   });
 }
 
@@ -342,8 +371,8 @@ function bind(): void {
   });
   document.querySelectorAll('.view-market .tab[data-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const iv = (btn as HTMLElement).dataset.tab as Interval;
-      go(marketAsset, iv);
+      const raw = (btn as HTMLElement).dataset.tab;
+      go(marketAsset, raw === 'live' ? '15m' : (raw as Interval));
     });
   });
   $('btn-up').addEventListener('click', () => place('up'));
@@ -382,8 +411,8 @@ prices.on(() => paint());
 paint();
 
 // Listing brand line (BTC = 15Pits): subtitle + tagline under the title.
-// TODO(Sneaks): do NOT add "Powered by Kalshi" — prices are Pyth and the pool is
-// our own; needs a confirmed Kalshi integration/permission first.
+// TODO(Sneaks): do NOT add "Powered by Kalshi" — prices are Coinbase Exchange
+// and the pool is our own; needs a confirmed Kalshi integration/permission first.
 {
   const row = LISTINGS[CURRENT_LISTING];
   if (row?.subtitle || row?.tagline) {
@@ -400,7 +429,10 @@ if (import.meta.env.VITE_SOL_ENABLED === 'true') {
   void import('./sol/panel').then((m) =>
     m.mountSol({
       getAsset: () => marketAsset,
-      onMode: () => paint(),
+      onMode: (mode) => {
+        solMode = mode === 'sol';
+        paint();
+      },
       toast: (msg) => toast(toastEl, msg),
     }),
   );

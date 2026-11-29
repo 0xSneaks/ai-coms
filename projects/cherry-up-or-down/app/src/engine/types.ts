@@ -4,7 +4,7 @@ export type Interval = '15m' | '1h';
 
 export type Side = 'up' | 'down';
 
-export type FeedSource = 'pyth' | 'mock';
+export type FeedSource = 'coinbase' | 'mock';
 
 export type Sample = { t: number; p: number };
 

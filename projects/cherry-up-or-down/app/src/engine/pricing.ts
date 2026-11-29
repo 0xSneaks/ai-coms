@@ -4,41 +4,30 @@ import { circuitBreaker, type Breaker } from './risk';
 import { realizedSigma } from './math';
 import type { FeedSource, Sample } from './types';
 
-const HERMES = 'https://hermes.pyth.network';
+const COINBASE_API = 'https://api.exchange.coinbase.com';
 const MAX_SAMPLES = 3 * 60 * 60; // 3h of 1s prints
 const HISTORY_MS = 2 * 60 * 60 * 1000;
 
 export type PriceListener = () => void;
 
-function apiKey(): string | undefined {
-  return readPythApiKey(
-    (import.meta as ImportMeta & { env?: Record<string, string> }).env ?? {},
-  );
+/** Parse a Coinbase Exchange ticker body → spot price, or null when unusable. */
+export function parseCoinbaseTicker(body: unknown): number | null {
+  if (!body || typeof body !== 'object') return null;
+  const raw = (body as { price?: unknown }).price;
+  if (typeof raw !== 'string' && typeof raw !== 'number') return null;
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? n : null;
 }
 
 /**
- * Read the Pyth Hermes API key from the environment only. The key is never
- * committed, never hardcoded, and never read from anywhere else. Returns
- * undefined (→ labeled mock feed) when unset or blank.
- */
-export function readPythApiKey(env: Record<string, string | undefined>): string | undefined {
-  const key = env.VITE_PYTH_API_KEY;
-  return key && key.trim() ? key.trim() : undefined;
-}
-
-function parsePythPrice(p: { price: string; expo: number }): number {
-  return Number(p.price) * 10 ** p.expo;
-}
-
-/**
- * Pyth USD spots, with an offline mock fallback.
- * Hermes has required a Bearer API key since 2026-08-26; if VITE_PYTH_API_KEY
- * is missing or the request 401s, we run a labeled mock. Never invent prices
- * for a live settlement window that has a feed gap (see settlement.ts).
+ * Coinbase Exchange USD spots (keyless public ticker — the same source the
+ * SOL server samples for settlement), with an offline mock fallback. If the
+ * ticker is unreachable we run a labeled mock. Never invent prices for a
+ * live settlement window that has a feed gap (see settlement.ts).
  */
 export class PriceEngine {
   source: FeedSource = 'mock';
-  sourceNote = 'MOCK — no Pyth API key (Hermes requires one since 2026-08-26)';
+  sourceNote = 'MOCK — Coinbase feed not reached yet';
   private last: Record<Asset, number> = {} as Record<Asset, number>;
   private samples = new Map<Asset, Sample[]>();
   private listeners = new Set<PriceListener>();
@@ -61,13 +50,10 @@ export class PriceEngine {
     if (this.started) return;
     this.started = true;
     this.seedMockHistory(Date.now());
-    const key = apiKey();
-    if (key) {
-      void this.tryPyth(key);
-    } else {
-      this.source = 'mock';
-      this.sourceNote = 'MOCK — VITE_PYTH_API_KEY not set; Hermes is key-gated';
-    }
+    void this.pollCoinbase();
+    this.poll = window.setInterval(() => {
+      void this.pollCoinbase();
+    }, 2000);
     this.timer = window.setInterval(() => this.tick(Date.now()), 1000);
   }
 
@@ -152,52 +138,37 @@ export class PriceEngine {
     }
   }
 
-  private async tryPyth(key: string): Promise<void> {
-    try {
-      const ids = ASSETS.map((a) => `ids[]=${PAIRS[a].pythId}`).join('&');
-      const url = `${HERMES}/v2/updates/price/latest?${ids}&parsed=true`;
-      const res = await fetch(url, { headers: { Authorization: `Bearer ${key}` } });
-      if (!res.ok) {
-        this.source = 'mock';
-        this.sourceNote = `MOCK — Pyth Hermes HTTP ${res.status}`;
-        return;
-      }
-      this.applyPyth(await res.json(), Date.now());
-      this.source = 'pyth';
-      this.sourceNote = 'VERIFIED Pyth Hermes';
-      this.poll = window.setInterval(() => {
-        void this.pollPyth(key);
-      }, 1000);
-    } catch (err) {
+  /** One poll round over every product; any success makes the feed live. */
+  private async pollCoinbase(): Promise<void> {
+    const now = Date.now();
+    let ok = 0;
+    let firstError = '';
+    await Promise.all(
+      ASSETS.map(async (a) => {
+        try {
+          const res = await fetch(`${COINBASE_API}/products/${PAIRS[a].coinbaseProduct}/ticker`, {
+            headers: { accept: 'application/json' },
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const price = parseCoinbaseTicker(await res.json());
+          if (price == null) throw new Error('bad ticker');
+          this.last[a] = price;
+          this.lastTickMs[a] = now;
+          ok++;
+        } catch (err) {
+          if (!firstError) firstError = (err as Error).message;
+        }
+      }),
+    );
+    if (ok > 0) {
+      this.source = 'coinbase';
+      this.sourceNote = 'LIVE — Coinbase Exchange (keyless public ticker)';
+    } else if (this.source !== 'coinbase') {
       this.source = 'mock';
-      this.sourceNote = `MOCK — Pyth fetch failed (${(err as Error).message})`;
+      this.sourceNote = `MOCK — Coinbase Exchange unreachable (${firstError}); simulated prices`;
     }
-  }
-
-  private async pollPyth(key: string): Promise<void> {
-    try {
-      const ids = ASSETS.map((a) => `ids[]=${PAIRS[a].pythId}`).join('&');
-      const url = `${HERMES}/v2/updates/price/latest?${ids}&parsed=true`;
-      const res = await fetch(url, { headers: { Authorization: `Bearer ${key}` } });
-      if (!res.ok) return;
-      this.applyPyth(await res.json(), Date.now());
-    } catch {
-      /* keep last mid; 1s ticker still records it */
-    }
-  }
-
-  private applyPyth(body: { parsed?: Array<{ id: string; price: { price: string; expo: number } }> }, now: number): void {
-    const parsed = body.parsed ?? [];
-    for (const item of parsed) {
-      const id = item.id.replace(/^0x/, '');
-      const asset = ASSETS.find((a) => PAIRS[a].pythId === id);
-      if (!asset) continue;
-      const price = parsePythPrice(item.price);
-      if (Number.isFinite(price) && price > 0) {
-        this.last[asset] = price;
-        this.lastTickMs[asset] = now;
-      }
-    }
+    /* if the feed was live and a round fully fails, keep the last prices;
+       lastTickMs goes stale and the breaker halts new tickets. */
   }
 
   last1mLogReturn(asset: Asset, nowMs = Date.now()): number | null {

@@ -33,6 +33,9 @@ export type SolPublicConfig = {
   minBetLamports: string;
   maxBetLamports: string;
   dailyCapLamports: string;
+  /** Unverified-tier USD caps in cents, as decimal strings ("0" = disabled). */
+  tierUsdTxCapCents: string;
+  tierUsdDailyCapCents: string;
   roundMs: number;
   betMs: number;
   lockGuardSec: number;
@@ -53,6 +56,8 @@ export type RoundSide = {
   outcome: string | null;
   reason: string | null;
   mine: { betId: string; side: 'up' | 'down'; lamports: string } | null;
+  /** Real bets in this round, newest first — floated over the pair chart. */
+  recentStakes: Array<{ side: 'up' | 'down'; lamports: string; wallet: string; atMs: number }>;
 };
 export type RoundView = { asset: string; nowMs: number; current: RoundSide; previous: RoundSide };
 export type Intent = { intentId: string; roundId: string; lamports: string; transaction: string; label: string; expiresMs: number; treasury: string; memo: string };

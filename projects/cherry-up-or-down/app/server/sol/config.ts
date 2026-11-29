@@ -33,6 +33,14 @@ export type SolConfig = {
   minBetLamports: bigint;
   maxBetLamports: bigint;
   dailyCapLamports: bigint;
+  /**
+   * Cherry Unverified-tier USD caps, in cents (addendum 3 delta 7): while the
+   * listing tier is Unverified, a stake's USD value at the live SOL/USD print
+   * must stay ≤ $50 per tx and ≤ $50 per wallet per day, on top of the SOL
+   * caps (which remain the outer bound). 0 = clamp disabled (tier risen).
+   */
+  tierUsdTxCapCents: bigint;
+  tierUsdDailyCapCents: bigint;
   roundPoolCapLamports: bigint;
   roundMs: number;
   betMs: number;
@@ -73,6 +81,15 @@ export function readSolConfig(env: Record<string, string | undefined>): SolConfi
       problems.push(`${k} must be a SOL amount like 0.05`);
       return 0n;
     }
+  };
+  const usdCents = (k: string, d: string) => {
+    const v = s(k) ?? d;
+    if (!/^\d+(\.\d{1,2})?$/.test(v)) {
+      problems.push(`${k} must be a USD amount like 50 or 12.34`);
+      return 0n;
+    }
+    const [w, f = ''] = v.split('.');
+    return BigInt(w!) * 100n + BigInt((f + '00').slice(0, 2));
   };
 
   const cluster = (s('SOLANA_CLUSTER') ?? 'devnet') as SolConfig['cluster'];
@@ -132,6 +149,8 @@ export function readSolConfig(env: Record<string, string | undefined>): SolConfi
     minBetLamports: sol('UOD_MIN_BET_SOL', '0.01'),
     maxBetLamports: sol('UOD_MAX_BET_SOL', '1'),
     dailyCapLamports: sol('UOD_DAILY_CAP_SOL', '5'),
+    tierUsdTxCapCents: usdCents('UOD_TIER_USD_TX_CAP', '50'),
+    tierUsdDailyCapCents: usdCents('UOD_TIER_USD_DAILY_CAP', '50'),
     roundPoolCapLamports: sol('UOD_ROUND_POOL_CAP_SOL', '250'),
     roundMs: int('UOD_ROUND_MINUTES', 15, 5, 240) * 60_000,
     betMs: int('UOD_BET_MINUTES', 10, 1, 239) * 60_000,

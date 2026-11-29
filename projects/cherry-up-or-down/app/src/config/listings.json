@@ -16,7 +16,7 @@
       "subtitle": "15-minute BTC windows on Cherry",
       "tagline": "One window. Fifteen minutes. Stay in the room.",
       "disclosure": "Not financial advice.",
-      "_todo_kalshi": "Do NOT add \"Powered by Kalshi\": this app prices from Pyth and settles its own pool. Needs Sneaks to confirm a real Kalshi integration/permission first."
+      "_todo_kalshi": "Do NOT add \"Powered by Kalshi\": this app prices from Coinbase Exchange and settles its own pool. Needs Sneaks to confirm a real Kalshi integration/permission first."
     },
     {
       "appId": "TODO_APP_ID_ETH",

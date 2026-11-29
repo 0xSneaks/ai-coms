@@ -132,6 +132,31 @@ export class SolGame {
     return big(r.rows[0]!.n) > 0n;
   }
 
+  // ------------------------------------------------------------ tier USD clamp
+
+  /** True while either Unverified-tier USD cap is active (0 disables a cap). */
+  private get tierClampOn(): boolean {
+    return this.cfg.tierUsdTxCapCents > 0n || this.cfg.tierUsdDailyCapCents > 0n;
+  }
+
+  /** Latest SOL/USD print from the configured source (the valuation print). */
+  private async solUsdPrint(): Promise<PythPrint | null> {
+    const feed = this.deps.prices.feedFor('SOL');
+    const latest = await this.deps.prices.latest([feed]).catch(() => ({}) as Record<string, PythPrint>);
+    const print = latest[feed];
+    return print && print.price > 0n ? print : null;
+  }
+
+  /**
+   * USD value of a lamport amount at a print, in cents (exact bigint math,
+   * floored — the clamp never overstates a stake's value).
+   */
+  static usdCents(lamports: bigint, print: PythPrint): bigint {
+    const num = lamports * print.price * 100n;
+    if (print.expo >= 0) return (num * 10n ** BigInt(print.expo)) / 1_000_000_000n;
+    return num / (1_000_000_000n * 10n ** BigInt(-print.expo));
+  }
+
   private async userDayTotal(q: Queryable, userKey: string, day: string, nowMs: number): Promise<bigint> {
     // Accepted stakes today + live (unexpired) intents, so parallel intents cannot overrun the cap.
     const r = await q.query<{ s: unknown }>(
@@ -157,6 +182,8 @@ export class SolGame {
       minBetLamports: this.cfg.minBetLamports.toString(),
       maxBetLamports: this.cfg.maxBetLamports.toString(),
       dailyCapLamports: this.cfg.dailyCapLamports.toString(),
+      tierUsdTxCapCents: this.cfg.tierUsdTxCapCents.toString(),
+      tierUsdDailyCapCents: this.cfg.tierUsdDailyCapCents.toString(),
       roundMs: this.cfg.roundMs,
       betMs: this.cfg.betMs,
       lockGuardSec: this.cfg.lockGuardSec,
@@ -189,6 +216,19 @@ export class SolGame {
         );
         if (b.rows[0]) mine = { betId: b.rows[0].id, side: b.rows[0].side, lamports: big(b.rows[0].lamports).toString() };
       }
+      // Recent stakes in this round, newest first — the pair screen floats
+      // these over the chart. Real bets only; the client truncates the
+      // wallet for display (no profile names are stored server-side).
+      const recent = await this.db.query<{ side: Side; lamports: unknown; wallet: string; block_time: unknown }>(
+        `SELECT side, lamports, wallet, block_time FROM uod_bets WHERE round_id = $1 ORDER BY block_time DESC, id DESC LIMIT 8`,
+        [r.roundId],
+      );
+      const recentStakes = recent.rows.map((b) => ({
+        side: b.side,
+        lamports: big(b.lamports).toString(),
+        wallet: b.wallet,
+        atMs: Number(big(b.block_time)) * 1000,
+      }));
       return {
         roundId: r.roundId,
         startMs: r.startMs,
@@ -205,6 +245,7 @@ export class SolGame {
         outcome: (m?.outcome as string) ?? null,
         reason: (m?.reason as string) ?? null,
         mine,
+        recentStakes,
       };
     };
     return { asset: a, nowMs: now, current: await pools(cur), previous: await pools(prev) };
@@ -243,6 +284,20 @@ export class SolGame {
     if (!isValidSolanaPublicKey(user.wallet)) throw new SolError('forbidden', 'no valid Cherry wallet on this session');
     if (user.wallet === this.cfg.treasury) throw new SolError('forbidden', 'treasury cannot play');
 
+    // Unverified-tier USD clamp (addendum 3 delta 7): value the stake at the
+    // live SOL/USD print. Fail closed when no print exists — a stake whose
+    // tier compliance cannot be verified is not accepted.
+    const usd = (cents: bigint) => `$${(Number(cents) / 100).toFixed(2)}`;
+    let tierPrint: PythPrint | null = null;
+    if (this.tierClampOn) {
+      tierPrint = await this.solUsdPrint();
+      if (!tierPrint) throw new SolError('unavailable', 'SOL/USD price unavailable — the tier cap cannot be verified; try again');
+      const txCap = this.cfg.tierUsdTxCapCents;
+      if (txCap > 0n && SolGame.usdCents(lamports, tierPrint) > txCap) {
+        throw new SolError('forbidden', `stake is worth about ${usd(SolGame.usdCents(lamports, tierPrint))} — above this app's ${usd(txCap)} per-transaction tier limit; pick a smaller stake`);
+      }
+    }
+
     const now = this.deps.now();
     const r = this.round(a, now);
     if (r.lockMs - now < this.cfg.lockGuardSec * 1000) throw new SolError('conflict', 'betting for this round has closed');
@@ -275,6 +330,9 @@ export class SolGame {
       if (big(dup.rows[0]!.n) > 0n) throw new SolError('conflict', 'one stake per round');
       const day = await this.userDayTotal(q, user.userKey, utcDay(now), now);
       if (day + lamports > this.cfg.dailyCapLamports) throw new SolError('forbidden', 'daily stake limit reached; try again tomorrow (UTC)');
+      if (tierPrint && this.cfg.tierUsdDailyCapCents > 0n && SolGame.usdCents(day + lamports, tierPrint) > this.cfg.tierUsdDailyCapCents) {
+        throw new SolError('forbidden', `daily tier limit reached (${usd(this.cfg.tierUsdDailyCapCents)} per wallet per day on this listing's tier); try again tomorrow (UTC)`);
+      }
       const pool = await q.query<{ s: unknown }>(`SELECT COALESCE(sum(lamports),0) AS s FROM uod_bets WHERE round_id = $1`, [r.roundId]);
       if (big(pool.rows[0]!.s) + lamports > this.cfg.roundPoolCapLamports) throw new SolError('forbidden', 'this round is full');
       await q.query(
@@ -389,6 +447,8 @@ export class SolGame {
     }
 
     const blockMs = check.blockTime * 1000;
+    // Tier-clamp valuation print, fetched before the tx (never inside it).
+    const tierPrint = this.tierClampOn ? await this.solUsdPrint() : null;
     // Atomic accept: row lock on the round, status flip, caps re-checked inside.
     type Verdict = { ok: true; replayed?: boolean } | { ok: false; reason: string };
     const verdict: Verdict = await this.db.tx(async (q): Promise<Verdict> => {
@@ -414,6 +474,12 @@ export class SolGame {
       const day = utcDay(blockMs);
       const dayRow = await q.query<{ s: unknown }>(`SELECT COALESCE(sum(lamports),0) AS s FROM uod_bets WHERE user_key = $1 AND utc_day = $2`, [intent.user_key, day]);
       if (big(dayRow.rows[0]!.s) + lam > this.cfg.dailyCapLamports) return { ok: false, reason: 'daily_cap' };
+      if (this.tierClampOn) {
+        // Re-value at accept time: the print may have moved since the intent.
+        if (!tierPrint) return { ok: false, reason: 'usd_price_unavailable' };
+        if (this.cfg.tierUsdTxCapCents > 0n && SolGame.usdCents(lam, tierPrint) > this.cfg.tierUsdTxCapCents) return { ok: false, reason: 'usd_tx_cap' };
+        if (this.cfg.tierUsdDailyCapCents > 0n && SolGame.usdCents(big(dayRow.rows[0]!.s) + lam, tierPrint) > this.cfg.tierUsdDailyCapCents) return { ok: false, reason: 'usd_daily_cap' };
+      }
       const pool = await q.query<{ s: unknown }>(`SELECT COALESCE(sum(lamports),0) AS s FROM uod_bets WHERE round_id = $1`, [intent.round_id]);
       if (big(pool.rows[0]!.s) + lam > this.cfg.roundPoolCapLamports) return { ok: false, reason: 'round_full' };
       const flip = await q.query(

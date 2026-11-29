@@ -118,11 +118,22 @@ export function setActivity(el: HTMLElement, text: string): void {
   el.innerHTML = text;
 }
 
-export function pushWin(stream: HTMLElement, text: string): void {
-  const row = document.createElement('div');
-  row.textContent = text;
-  stream.prepend(row);
-  while (stream.children.length > 6) stream.lastElementChild?.remove();
+export interface StakeFloat {
+  side: 'up' | 'down';
+  /** Fully formatted label, e.g. "▲ 0.25 SOL · 7xKp…3fQa" — built from real data by the caller. */
+  label: string;
+}
+
+/**
+ * Float real stakes over the chart (spec 5d). The caller passes ONLY stakes
+ * that actually exist (server pool bets in SOL mode; the user's own tickets
+ * in demo mode) — this renderer never invents activity. Newest first.
+ */
+export function renderStakeFloats(stream: HTMLElement, items: StakeFloat[]): void {
+  stream.innerHTML = items
+    .slice(0, 5)
+    .map((f) => `<div class="float-${f.side}">${f.label}</div>`)
+    .join('');
 }
 
 export function setCredits(el: HTMLElement, n: number, symbol: string): void {

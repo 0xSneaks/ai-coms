@@ -33,7 +33,10 @@ async function main(): Promise<void> {
         sampleMs: cfg.priceSampleMs,
         onError: (e) => console.error('[uod-sol] price sample failed', e instanceof Error ? e.message : e),
       });
-      cb.start(cfg.assets.map((a) => COINBASE_PRODUCTS[a]));
+      // Always sample SOL-USD too: the tier USD clamp values stakes with it,
+      // even when SOL is not one of the open pairs.
+      const products = [...new Set([...cfg.assets.map((a) => COINBASE_PRODUCTS[a]), COINBASE_PRODUCTS.SOL])];
+      cb.start(products);
       prices = cb;
     } else {
       prices = new HermesPriceSource(cfg.pythApiKey ?? '');

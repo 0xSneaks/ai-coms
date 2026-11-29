@@ -26,6 +26,22 @@ export function previewPayout(p: PreviewInput): bigint | null {
   return (p.stake * (total - fee)) / win;
 }
 
+/**
+ * Pool share for the bet-buttons-are-the-pool-bar spec: integer percents
+ * that always sum to 100. An empty pool reads 50/50 (no side has an edge).
+ */
+export function poolPercents(upLamports: bigint, downLamports: bigint): { upPct: number; downPct: number } {
+  const total = upLamports + downLamports;
+  if (total <= 0n) return { upPct: 50, downPct: 50 };
+  const upPct = Number((upLamports * 100n) / total);
+  return { upPct, downPct: 100 - upPct };
+}
+
+/** Truncated wallet for display when no Cherry profile handle is available. */
+export function shortWallet(wallet: string): string {
+  return wallet.length > 10 ? `${wallet.slice(0, 4)}…${wallet.slice(-4)}` : wallet;
+}
+
 export function fmtSol(lamports: bigint | string | number, max = 4): string {
   const v = Number(BigInt(lamports)) / 1e9;
   return `${v.toLocaleString('en-US', { maximumFractionDigits: max })} SOL`;

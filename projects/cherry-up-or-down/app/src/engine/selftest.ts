@@ -9,7 +9,7 @@ import { bookExposure, checkCaps, circuitBreaker } from './risk';
 import { RISK, type RiskConfig } from '../config/risk';
 import { ASSETS, PAIRS, isAsset } from '../config/pairs';
 import { APP_IDS, LISTINGS, isPlaceholder } from '../config/apps';
-import { readPythApiKey } from './pricing';
+import { parseCoinbaseTicker } from './pricing';
 import { generateKeyPair, exportJWK, SignJWT } from 'jose';
 import {
   verifyCherryUser,
@@ -226,25 +226,33 @@ console.log('credits economy tests: ok');
     const p = PAIRS[a];
     assert(p.appName === (a === 'BTC' ? '15Pits' : `${a} Up or Down`), `${a} app name (BTC = 15Pits brand)`);
     assert(!/cherry/i.test(p.appName), `${a} app name has no "Cherry"`);
-    assert(/^[0-9a-f]{64}$/.test(p.pythId), `${a} Pyth feed id is 64 hex chars`);
+    assert(p.coinbaseProduct === `${a}-USD`, `${a} Coinbase product is ${a}-USD`);
     assert(p.color.startsWith('#') && p.mockSeed > 0, `${a} has a color and mock seed`);
     assert(APP_IDS[a] === LISTINGS[a].appId, `${a} appId matches listings.json`);
     assert(LISTINGS[a].appName === p.appName, `${a} listing name matches pair config`);
   }
-  // Pre-portal: every appId is still a TODO placeholder — no real id invented.
+  // An appId is either a TODO placeholder (listing not yet created in the
+  // portal) or the real UUID the portal issued — never anything else.
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   for (const id of Object.keys(LISTINGS)) {
-    assert(isPlaceholder(APP_IDS[id as keyof typeof APP_IDS]), `${id} appId still a TODO placeholder`);
+    const appId = APP_IDS[id as keyof typeof APP_IDS];
+    assert(isPlaceholder(appId) || UUID_RE.test(appId), `${id} appId is a TODO placeholder or a portal UUID`);
   }
+  assert(APP_IDS.BTC === '264dd9c3-c1b0-4c3e-9931-3bede9b3ebbd', 'BTC carries the real 15Pits portal appId');
 }
 
-// ---- v1 fill-out: Pyth key is read from env only, never committed ----
+// ---- client feed: Coinbase ticker parsing (keyless, no env key anywhere) ----
 {
-  assert(readPythApiKey({}) === undefined, 'no key without env');
-  assert(readPythApiKey({ VITE_PYTH_API_KEY: '   ' }) === undefined, 'blank key is unset');
-  assert(readPythApiKey({ VITE_PYTH_API_KEY: '  test-key  ' }) === 'test-key', 'key is trimmed');
+  assert(parseCoinbaseTicker({ price: '61234.56' }) === 61234.56, 'ticker price parses');
+  assert(parseCoinbaseTicker({ price: 0.057 }) === 0.057, 'numeric price parses');
+  assert(parseCoinbaseTicker({}) === null, 'missing price is unusable');
+  assert(parseCoinbaseTicker({ price: 'abc' }) === null, 'non-numeric price is unusable');
+  assert(parseCoinbaseTicker({ price: '-5' }) === null, 'negative price is unusable');
+  assert(parseCoinbaseTicker({ price: '0' }) === null, 'zero price is unusable');
+  assert(parseCoinbaseTicker(null) === null, 'null body is unusable');
 }
 
-console.log('pair config + pyth env tests: ok');
+console.log('pair config + coinbase ticker tests: ok');
 
 // ---- v1 fill-out: server launch-token verify (server/auth.ts) ----
 await (async () => {
