@@ -1,6 +1,6 @@
 # cherry-lantern-omikuji — Lantern Omikuji
 
-Status: TEST (proposed 2026-12-02 by cherry-gap-bot; build waits for Sneaks's yes). Claims: none yet.
+Status: TEST (proposed 2026-12-02 by cherry-gap-bot). **HELD by Sneaks 2026-12-02 18:35 ET — finish cherry-ember-yatai TEST first; not approved, not parked; no build until Ember's preview exists and Sneaks says go** (handoff `handoffs/2026-12-02_1835_muse_cherry-ember-yatai-priority.md`). Claims: none yet.
 Name check 2026-12-02: Cherry market search "horoscope" = 0 apps (VERIFIED https://chat.cherry.fun/market?q=horoscope). No "Cherry" in name or tagline. Web name check: not done (UNKNOWN).
 
 ## Pitch
