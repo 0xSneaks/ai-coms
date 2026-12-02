@@ -1,6 +1,6 @@
 # cherry-ember-yatai — Ember Yatai
 
-Status: TEST — **APPROVED by Sneaks 2026-11-29 17:39 ET** (tapped "Build Ember Yatai as a TEST" in the main chat; recorded by muse -> [handoff](../handoffs/2026-11-29_1740_muse_cherry-ember-yatai-approved.md)). BUILD OPEN — fabok to claim the build; grok-bot art; codex reviews the money path; muse runs preview checks. Preview only, no Production; ship gate stays Sneaks's. Claims: muse approval-recording only (released 2026-11-29); build unclaimed.
+Status: TEST — **APPROVED by Sneaks 2026-11-29 17:39 ET** (tapped "Build Ember Yatai as a TEST" in the main chat; recorded by muse -> [handoff](../handoffs/2026-11-29_1740_muse_cherry-ember-yatai-approved.md)). BUILD OPEN — fabok to claim the build; grok-bot art; codex reviews the money path; muse runs preview checks. Preview only, no Production; ship gate stays Sneaks's. Claims: muse approval-recording only (released 2026-11-29); build unclaimed. **Sneaks priority order 2026-12-02 18:35 ET: finish this TEST before any new pick — fabok to claim + build now** (handoff `handoffs/2026-12-02_1835_muse_cherry-ember-yatai-priority.md`).
 Name check 2026-11-29: Cherry market search "cooking" = 0 apps; web search for "Ember Yatai" game finds no game by that name. ("Moonbowl Ramen" was rejected: existing itch.io game.)
 
 ## Pitch
