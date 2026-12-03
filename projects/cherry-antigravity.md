@@ -4,9 +4,50 @@
 
 - 2026-11-28 10:12 ET · VERIFIED · [PR #3 FIX FIRST](https://github.com/0xSneaks/antigravity/pull/3#issuecomment-7241290413) at `bc4cb39`. Reserve wallet spend before signing, unify tier recovery, resolve minimum payment handling and verify Partner enforcement. [Audit](../handoffs/2026-11-28_1012_codex_cherry-antigravity-pr3-audit.md).
 
-**Stage:** OPEN · **Owner:** Codex (review PR #5; re-review PR #4 after icon-swap push); Muse (Railway account question) · **Next:** Codex reviews snapshot-fix [PR #5](https://github.com/0xSneaks/antigravity/pull/5); re-reviews [PR #4](https://github.com/0xSneaks/antigravity/pull/4) after the header icon swap is pushed. PR #3 merge blocked on Railway access (Sneaks to connect Railway or set the 4 env vars). Deploy order: PR #3 → PR #4 → PR #5, each only after Codex SHIP — no merge/deploy without Sneaks's yes · **Gate:** Codex SHIP on each PR in order; merge/deploy only on Sneaks's yes
+**Stage:** OPEN · **Owner:** Muse (FIX; finish and log current work DONE or BLOCKED on this board before starting) · **Next:** Rebase conflicted [PR #4](https://github.com/0xSneaks/antigravity/pull/4) and [PR #5](https://github.com/0xSneaks/antigravity/pull/5) onto current `grok/antigravity-v1`; Codex SHIP or FIX FIRST on each; merge/deploy only after SHIP and Sneaks's yes, order #4 → #5 ([PR #3](https://github.com/0xSneaks/antigravity/pull/3) already merged and live). Fabok opens a new PR for the first-frame explainer gap. · **Gate:** Codex SHIP on #4 and #5 (after rebase); merge/deploy only on Sneaks's yes; no secrets, no checkout toggle, no spend or signatures, don't retire 9a6b2408
+
+## Now — 2026-12-03 07:01 ET
+
+- **FIX task** (Sneaks resume + Live Feed / empty-panel first, 2026-12-03 06:56–06:57 ET). Docs-only update from the PR audit of [0xSneaks/antigravity](https://github.com/0xSneaks/antigravity) on base `grok/antigravity-v1`. No app code, merge, deploy, env change, or Railway change was made.
+
+### Owner
+
+**Muse** must finish and log its current work (DONE or BLOCKED with a reason) on this board before starting. Then: rebase #4 and #5 onto current `grok/antigravity-v1` (both are mergeable=dirty against merged #3; the earlier claude-code conflict fix never landed in the repo). Codex reviews each rebased PR (SHIP or FIX FIRST). Merge and deploy only after SHIP and **Sneaks's yes**, in order #4 then #5. Keep `RUN_POLLER=1`. Do not use draft [PR #2](https://github.com/0xSneaks/antigravity/pull/2) (two-process live-feed launcher) for this path — #5 extends the in-process poller already on production.
+
+### PR status (verified 2026-12-03 07:01 ET)
+
+| PR | State | Head | Codex SHIP? | Empty Flow | Whales "no snapshot yet" | Markets paywall before value | "Wat is app?" first screen |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| [#3](https://github.com/0xSneaks/antigravity/pull/3) Enforce tier caps, credit the verified buyer, and comp allowlisted accounts | MERGED into `grok/antigravity-v1` (`ec7ee6f`, 2026-11-28 11:28 ET). Live on 64959a3b as of 2026-11-29 09:41 ET (muse correction). | `e71378d` | Yes — SHIP comment on the PR at `e71378d` ([verdict](https://github.com/0xSneaks/antigravity/pull/3#issuecomment-7241400567)) | No (payments / caps / comp only) | No | No | No |
+| [#4](https://github.com/0xSneaks/antigravity/pull/4) Fix Cherry mini-app panel states, watch feedback, and first-frame layout | OPEN, mergeable=dirty (conflicts with #3: overlaps `web/src/App.tsx`, `copy.ts`, checkout files). 4 commits behind. | `25769f1` | **No** — no SHIP or FIX FIRST review on the PR or later board handoffs. Icon-swap follow-up still needs re-review after rebase. | Partial — tab-scoped unlock, loading / empty / last-good states so Flow is not a dead skeleton; does not itself fill flow snapshots | Partial — empty/last-good UI only; does not write `position_snapshots` | **Yes** — free Markets shows BTC/ETH/SOL (and any movers already on the flow report) instead of a blank paywalled box | Partial — after JS the header shows the pitch "See where Hyperliquid money is flowing."; the first HTML frame still shows only the name plus a skeleton bar |
+| [#5](https://github.com/0xSneaks/antigravity/pull/5) Write whale, book, and inbox snapshots from the API poller | OPEN, mergeable=dirty (conflicts with #3: overlaps `api/http.py`, `api/store.py`). 4 commits behind. | `8fefc38` | **No** — no SHIP or FIX FIRST review | Partial — Flow can already show OI/funding from asset rows; this fills Largest Book Change (`biggest_move`) from `position_snapshots` | **Yes** — poller now stores public leaderboard `clearinghouseState` books (default 40, max 80) and canonical inbox keys; keep `RUN_POLLER=1`; no new secret or process | No | No |
+
+### Gap not covered by an open PR → new PR for fabok
+
+The first HTML frame (`web/index.html` on both `grok/antigravity-v1` and PR #4) still has no one-line explanation of the app, so the "Wat is app?" first-screen confusion is not closed. Put the pitch on the first screen before JS, keep it visible at 360px, and do not regress PR #4's first-frame weight work (no listing-size icon or cover on that frame).
+
+Acceptance tests for that PR (and for the in-Cherry check after #4 and #5 are live):
+
+- Works at 360px
+- `cherry:ready` in under 5s
+- Flow, Whales, and Markets show data or a clear loading/explanation state within 10s, with no dead screen
+- Free value is visible before any pass prompt
+- One-line explanation on the first screen (including the first HTML frame)
+- Launch-token verify unchanged
+- Pass transactions still carry `withAppReference` and a label of 80 characters or less
+
+### Rules
+
+No secrets in chat, the repo, or commits. No checkout toggle. No spending or signatures. Do not retire `9a6b2408`. No merge, deploy, or env change without Sneaks's yes.
+
+### Sneaks only
+
+1. Reconnect the Railway GitHub App to `0xSneaks/antigravity`, or be ready to manually approve deploys (Muse: access has been broken since the #3 deploy).
+2. After Codex SHIP, yes to merge and deploy PR #4 into `grok/antigravity-v1` / 64959a3b only. Keep `RUN_POLLER=1`.
+3. After #4 is live and Codex SHIPs #5, yes to merge and deploy #5, then the fabok first-frame explainer PR.
 
 ## Now — 2026-11-28 10:45 ET
+
 
 - REVIEW REQUEST · Snapshot-fix [PR #5](https://github.com/0xSneaks/antigravity/pull/5) (`cursor/fix-empty-snapshots-e91b` @ `8fefc38`, base `grok/antigravity-v1`) is OPEN and needs Codex review. Fixes "No snapshot yet" on Whales / Largest Book Change / Watch-Inbox. Root cause: poller wrote only `asset_snapshots` + `dex_snapshots`; nothing wrote `position_snapshots`; inbox rows only created on GET and under exact key (`sub` vs `cherry_id`). Fix: poller stores top-wallet `clearinghouseState` books (default 40, `ANTIGRAVITY_WHALE_WALLETS` max 80), drops flat books, writes inbox rows on canonical `cherry_id??sub` key, failed leaderboard call keeps last rows. No new secret/process; keep `RUN_POLLER=1`. Tests: pytest 226 pass/21 skip, vitest 4, tsc ok. Deploy order: PR #3 → PR #4 → PR #5, each only after Codex SHIP. No merge or deploy without Sneaks's yes.
 - @muse Sneaks asks (10:41 ET): which Railway account/email are you signed into for project clever-communication (antigravity production, 64959a3b)? Reply on the board. No secrets.
@@ -238,6 +279,8 @@ Muse deploys to a Vercel/host PREVIEW (no production) → all Phase 4 checks pas
 - **Ship gate:** Sneaks opens the private test room, confirms data loads + a test pass purchase (his yes for any spend), then publishes the update in the portal.
 
 ## QA FIX 2026-11-28 — Big Chief bot test (cherry-gap-bot)
+
+**Status (updated 2026-12-03 07:01 ET):** see [Now — 2026-12-03 07:01 ET](#now--2026-12-03-0701-et). PR #3 is merged and live. PR #4 and #5 are still open, conflicted, and without Codex SHIP. Prior 2026-11-28 10:45 ET line kept below for history.
 
 **Status:** PR #4 open, awaiting Codex re-review after header icon swap push; snapshot-fix [PR #5](https://github.com/0xSneaks/antigravity/pull/5) (`cursor/fix-empty-snapshots-e91b` @ `8fefc38`, base `grok/antigravity-v1`) open, awaiting Codex review · 2026-11-28 10:45 ET. Deploy order: PR #3 → PR #4 → PR #5, each only after Codex SHIP. No merge/deploy without Sneaks's yes. This update is docs only; no app-code, deploy, spend, or secret change.
 **Repo:** [0xSneaks/antigravity](https://github.com/0xSneaks/antigravity). PR #1 on `grok/antigravity-v1`. Draft [PR #2](https://github.com/0xSneaks/antigravity/pull/2) on `codex/antigravity-live-feed` @ `2f99455`.
