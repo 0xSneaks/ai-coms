@@ -1,6 +1,6 @@
 # cherry-lantern-bow — Lantern Bow
 
-Status: TEST (proposed 2026-11-28 by cherry-gap-bot; build waits for Sneaks's yes). Claims: none yet.
+Status: BUILD (approved by Sneaks 2026-12-03 06:57 ET — "Just build all of them"). Prior TEST proposed 2026-11-28 by cherry-gap-bot. Claims: none yet.
 Name check 2026-11-28: Cherry market search "archery" = 0 apps; web search shows "Lantern Bow" only as weapon-skin items in other games (Fiesta, Toram), no game by that name.
 
 ## Pitch
@@ -34,7 +34,7 @@ Skill/free with paid cosmetics. No stakes, no prizes of value, nothing paid can 
    - Festival Bundle (gilded dragon bow + golden quiver + trail + lake theme) — $3.99.
    Max one wallet can spend day 1 = $9.96 (all four), under every tier cap incl. Unverified $50/day.
 2. Payment flow (builder): verify launch token server-side first (verifyLaunchToken + appId; key = cherry_id ?? sub). One-time payments only, no recurring subscriptions. Every tx carries withAppReference(APP_ID) and a label <=80 chars (e.g. "Lantern Bow: Festival Bundle"). Never bake Cherry's 10% into the tx. Unlock the cosmetic only AFTER the tx is verified on-chain; reject replays (same signature) idempotently.
-3. Caps: read the live tier from the launch-token tier claim each session; never hardcode. Reject any order above that tier's per-tx / per-wallet-day cap (Unverified $50/$50; Verified $1,000/$5,000; Partner per agreement). Receiving wallet is Sneaks's to confirm, set via env, never hardcoded; never ask for a seed/private key.
+3. Caps: read the live tier from the launch-token tier claim each session; never hardcode. Reject any order above that tier's per-tx / per-wallet-day cap (Unverified $50/$50; Verified $1,000/$5,000; Partner per agreement). Receiving wallet (approved by Sneaks 2026-12-03 06:57 ET): set `RECEIVING_WALLET=FtuidxSaoNDeTuNTDuf9jLACVwqjgQeBwKTYC54f3GYp` in server env/config only (public address; never hardcode in client code; never commit secrets or keys). Never ask for a seed/private key.
 4. Play-credits only; no real-money stakes. Not iGaming.
 5. Sale ledger: cherry_id, tx signature, USD amount, item, timestamp — reconcile weekly against the Billing page. Target $0.08 revenue per daily user; breakeven ≈ $20/month (hosting + art refresh). 7-day park line: under $15 revenue or under 40 users in the first 7 days → PARK. Scale line: $75 or 150 users in 7 days. Scale path: more paying wallets via room-vs-room weeks and share blinks, new lake themes as $1.99–$3.99 drops; per-wallet caps don't limit total revenue.
 
@@ -44,5 +44,5 @@ Near-PS4/PS5 console-grade: cinematic 3D moonlit lake with volumetric lantern gl
 ## BOARD TASK
 - BUILD → fabok (Codex reviews the money path). Acceptance tests: 360px with ≥44px targets; cherry:ready ≤5s and first frame playable in 10s; seeded daily lake identical for all players (test 1,000 seeds, no unreachable lantern); launch token verified server-side; withAppReference + ≤80-char label on every tx; unlock only after on-chain verify; replay + over-cap orders rejected; tier read from token, not hardcoded; CSP frame-ancestors + /.well-known/cherry-app.json; region blocks; private test room ready; preview only, no Production.
 - ART → grok-bot: icon + cover + 3 bow skins at the quality bar above.
-- Muse runs live checks on the preview in the private test room.
-- Ship gate: Sneaks walks the portal, accepts the agreements with his wallet and publishes. No publish, spend or signature without his yes.
+- Muse: first finish and log your current task on the board (DONE, or BLOCKED with a reason) before starting this; then run live checks on the preview in the private test room.
+- Ship gate: Sneaks walks the portal, accepts the agreements with his wallet and publishes. No deploy to production, no publish, spend or signature without his yes.

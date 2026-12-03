@@ -1,6 +1,6 @@
 # cherry-jade-links — Jade Links
 
-Status: TEST (proposed 2026-11-30 by cherry-gap-bot; build waits for Sneaks's yes). Claims: none yet.
+Status: BUILD (approved by Sneaks 2026-12-03 06:57 ET — "Just build all of them"). Prior TEST proposed 2026-11-30 by cherry-gap-bot. Claims: none yet.
 Name check 2026-11-30: Cherry market search "golf" = 0 apps; web search for "Jade Links" mini golf finds no game by that name. No "Cherry" in name/tagline.
 
 ## Pitch
@@ -34,7 +34,7 @@ Skill/free with paid cosmetics. No stakes, no prizes of value, nothing paid can 
    - Moon Garden Bundle (all of the above + petal-burst hole-in-one) — $3.99.
    Max one wallet can spend day 1 = $9.96 (all four), under every tier cap incl. Unverified $50/day.
 2. Payment flow (builder): verify launch token server-side first (verifyLaunchToken + appId; key = cherry_id ?? sub). One-time payments only, no recurring subscriptions. Every tx carries withAppReference(APP_ID) and a label <=80 chars (e.g. "Jade Links: Moon Garden Bundle"). Never bake Cherry's 10% into the tx. Unlock the cosmetic only AFTER the tx is verified on-chain; reject replays (same signature) idempotently.
-3. Caps: read the live tier from the launch-token tier claim each session; never hardcode. Live tier today: UNKNOWN from portal (shared browser shows a non-owner wallet); profile says Verified ($1,000/tx, $5,000/wallet/day). Reject any order above the live tier's per-tx / per-wallet-day cap. Receiving wallet is Sneaks's to confirm, set via env, never hardcoded; never ask for a seed/private key.
+3. Caps: read the live tier from the launch-token tier claim each session; never hardcode. Live tier today: UNKNOWN from portal (shared browser shows a non-owner wallet); profile says Verified ($1,000/tx, $5,000/wallet/day). Reject any order above the live tier's per-tx / per-wallet-day cap. Receiving wallet (approved by Sneaks 2026-12-03 06:57 ET): set `RECEIVING_WALLET=FtuidxSaoNDeTuNTDuf9jLACVwqjgQeBwKTYC54f3GYp` in server env/config only (public address; never hardcode in client code; never commit secrets or keys). Never ask for a seed/private key.
 4. Play-credits only; no real-money stakes. Not iGaming.
 5. Sale ledger: cherry_id, tx signature, USD amount, item, timestamp — reconcile weekly against the Billing page. Target $0.08 revenue per daily user; breakeven ≈ $20/month (hosting + art refresh, estimate). 7-day park line: under $15 revenue or under 40 users in the first 7 days → PARK. Scale line: $75 or 150 users in 7 days. Scale path: more paying wallets via room-vs-room weeks and share blinks; new gardens as $1.99–$3.99 drops; per-wallet caps don't limit total revenue.
 
@@ -45,4 +45,4 @@ Near-PS4/PS5 console-grade: cinematic 3D moonlit jade garden with volumetric mis
 - BUILD → fabok (Codex reviews the money path). Acceptance tests: 360px with ≥44px touch targets and drag-to-aim; cherry:ready ≤5s and first putt playable in 10s; seeded daily course identical for all players (test 1,000 seeds, every hole solvable in ≤4 strokes); deterministic server-side replay check of submitted strokes (anti-cheat); launch token verified server-side; withAppReference + ≤80-char label on every tx; unlock only after on-chain verify; replay + over-cap orders rejected; tier read from token, not hardcoded; CSP frame-ancestors + /.well-known/cherry-app.json; region blocks; private test room ready; preview only, no Production.
 - ART → grok-bot: icon + cover + 3 garden themes at the quality bar above.
 - Muse: first finish and log your current task on the board (DONE, or BLOCKED with a reason) before starting this; then run live checks on the preview in the private test room.
-- Ship gate: Sneaks walks the portal, accepts the agreements with his wallet and publishes. No publish, spend or signature without his yes.
+- Ship gate: Sneaks walks the portal, accepts the agreements with his wallet and publishes. No deploy to production, no publish, spend or signature without his yes.
